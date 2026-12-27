@@ -1,10 +1,12 @@
 # XDF Bench
 
-> **WARNING / DISCLAIMER:** Use this software **entirely at your own risk**. The author takes **no responsibility for damaged or broken engines, ECUs, or vehicles**, or any other damage resulting from its use. You **must** have a properly defined and verified `.xdf` file that exactly matches your `.bin` file, and you **must** verify and correct checksums with an appropriate external tool before flashing.
+> **WARNING:** Use this software **entirely at your own risk**. The author takes **no responsibility for damaged or broken engines, ECUs, or vehicles**, or any other damage resulting from its use. You **must** have a properly defined and verified `.xdf` file that exactly matches your `.bin` file, and you **must** verify and correct checksums with an appropriate external tool before flashing.
 
 A lightweight local web app for viewing, comparing, editing, and AI-assisted reviewing of ECU calibration `.bin` files defined by TunerPro `.xdf` files.
 
 Built with **FastAPI** and a single-file **vanilla HTML/CSS/JS** frontend - no build step required.
+
+**This software is open source, ad-free and FREE for anyone!**
 
 ---
 
