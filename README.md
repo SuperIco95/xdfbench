@@ -4,7 +4,7 @@
 
 A lightweight local web app for viewing, comparing, editing, and AI-assisted reviewing of ECU calibration `.bin` files defined by TunerPro `.xdf` files.
 
-Built with **FastAPI** and a single-file **vanilla HTML/CSS/JS** frontend — no build step required.
+Built with **FastAPI** and a single-file **vanilla HTML/CSS/JS** frontend - no build step required.
 
 ---
 
@@ -55,12 +55,12 @@ python -m venv .venv
   - Bulk operations (`+`, `-`, `*`, `=`, `+%`, `-%`), **Smooth** (neighbor blending), and **Restore original** on selected cells.
   - Interactive **range slider** + numeric input with `Apply` for editable 1×1 Scalars.
   - Global **Heatmap** toggle (blue → red, theme-aware saturation, preserves amber border on modified cells).
-  - **2D / 3D Graph** toggle (shown alongside the table with live updates): 2D line chart comparing original vs current for 1D tables; interactive TunerPro-style 3D surface plot (full overhead top-down view, X/Y/Z dashed grids and labels, theme-aware heatmap colors matching the 2D table, drag to rotate, scroll to zoom).
+  - **2D / 3D Graph** toggle (shown alongside the table with live updates): 2D line chart comparing original vs current for 1D tables interactive TunerPro-style 3D surface plot (full overhead top-down view, X/Y/Z dashed grids and labels, theme-aware heatmap colors matching the 2D table, drag to rotate, scroll to zoom).
   - **Direct graph editing (`Ctrl+drag`)**: hold `Ctrl` and drag any point/vertex (or a multi-cell selection together) up/down to edit values in real time with live table sync and hardware min/max clamping.
   - **Floating graph window**: drag by its title bar to detach as an always-on-top window with 8-direction Windows-style edge/corner resizing, **Dock** button to reset position, and **Close** (`✕`) button.
   - **Copy block / Paste** selected cells as TSV (`Ctrl+C` / `Ctrl+V`, layout-independent via `e.code` and `copy`/`paste` events) and **Copy for TunerPro** (full table TSV).
   - **Changes** summary dialog (lists all modified tables & cell counts, quick **Open**, **Restore** table to original, always-available manual **Export report** (`.txt` by default, or `.md` / `.csv` from **Settings**), optional auto-export alongside **Export .bin**, and **Export .bin**).
-  - **View report** dialog in the top bar (opens any generated `.txt`, `.md`, or `.csv` Changes report — even without loading a `.bin`/`.xdf` — and displays a clean, collapsible per-table summary with min/max/avg delta stats, color-coded cell changes, and **Copy summary**).
+  - **View report** dialog in the top bar (opens any generated `.txt`, `.md`, or `.csv` Changes report - even without loading a `.bin`/`.xdf` - and displays a clean, collapsible per-table summary with min/max/avg delta stats, color-coded cell changes, and **Copy summary**).
   - **Undo / Redo** (up to 50 steps, `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`).
   - Selection inspector showing coordinates, X/Y axis values, original value/% change, or min/max/avg for multi-cell blocks.
 - **File Comparison (File 2)**
@@ -68,21 +68,21 @@ python -m venv .venv
   - Matches tables by title (handling duplicates in order).
   - Separate tabs for **Edit**, **File 2**, and **Diff (1 - 2)**, with axis-mismatch and size-mismatch warnings.
 - **Session Handling**
-  - Original source files are never modified; working copies live in `sessions/`.
+  - Original source files are never modified working copies live in `sessions/`.
   - Browser refreshes restore your last open table, active tab, expanded folders, and filters **while the server is running**.
   - Restarting the server starts cleanly with no files loaded.
   - Auto-loads as soon as both `.xdf` and `.bin` are picked (with manual **Load** / **Compare** buttons kept as fallback).
 - **UI & Customization**
   - **Dark** and **Light** themes (defaults to **Dark**).
   - Resizable left sidebar, right AI panel, and AI message input box.
-  - Multi-language support via JSON files in `lang/` (defaults to **English**; includes `en.json` and `bg.json`).
+  - Multi-language support via JSON files in `lang/` (defaults to **English** includes `en.json` and `bg.json`).
 - **AI Calibration Assistant**
   - Works with any OpenAI-compatible endpoint with tool calling (LM Studio, Ollama, llama.cpp, OpenAI, OpenRouter, or custom URL).
   - Tool calling lets the model search tables, read tables (including `rows`/`cols` and allowed `[min, max, step]` bounds), list modified tables, list diffs against File 2, search/read indexed ECU PDF documentation (`search_docs`, `get_doc_page`), and propose edits (`propose_changes`).
   - **ECU PDF documentation (SQLite FTS5)**: Upload large reference PDFs (e.g. Funktionsrahmen) from the compact **Settings ▾ → PDF docs** dropdown inside the AI panel. Pages are extracted with `pypdf` and indexed into `sessions/docs.db` (source PDFs live in `docs/`, gitignored). Each PDF can be toggled on/off for AI search, renamed for display, or removed.
   - The AI catalog automatically includes each table's allowed `min..max` range (or `RO:<reason>` for read-only tables), and the backend strictly rejects out-of-range values or invalid 0-based `row`/`col` indices with explicit error bounds so the model can self-correct.
-  - AI **cannot** modify bytes directly — proposed edits appear for manual approval (**Apply all**, **Apply selected**, or **Reject**).
-  - Supports streaming responses, collapsible rendered Markdown **Thinking** block with animated spinner, **Stop** button (`Esc`), **Car Profiles** (`localStorage`), and attaching `.csv` logs (truncated to 20 KB) — all tucked into a collapsible **Settings ▾** dropdown above the chat.
+  - AI **cannot** modify bytes directly - proposed edits appear for manual approval (**Apply all**, **Apply selected**, or **Reject**).
+  - Supports streaming responses, collapsible rendered Markdown **Thinking** block with animated spinner, **Stop** button (`Esc`), **Car Profiles** (`localStorage`), and attaching `.csv` logs (truncated to 20 KB) - all tucked into a collapsible **Settings ▾** dropdown above the chat.
   - **Persistent chat history**: Conversations (including context and Thinking blocks) are saved to `sessions/chats.json` across browser refreshes and server restarts, with dropdown switching, new chat (`+`), and delete (`✕`).
   - Editable **System Prompt** stored in `system_prompt.txt` and editable live inside **Settings**.
 
@@ -107,7 +107,7 @@ python -m venv .venv
 1. Copy `lang/en.json` to `lang/<code>.json` (e.g., `lang/de.json`).
 2. Change `"_name"` to the display name (e.g., `"Deutsch"`).
 3. Translate the string values (keep `{placeholders}` intact).
-4. Refresh the app — the new language is detected automatically in **Settings → Language**.
+4. Refresh the app - the new language is detected automatically in **Settings → Language**.
 
 ---
 
