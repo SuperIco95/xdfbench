@@ -8,6 +8,38 @@ Built with **FastAPI** and a single-file **vanilla HTML/CSS/JS** frontend — no
 
 ---
 
+## Requirements
+
+- Python 3.11+
+- Dependencies (installed automatically on first run): `fastapi`, `uvicorn`, `pypdf`
+
+---
+
+## Installation & Running
+
+### Windows
+Double-click `run.bat` or run:
+```bat
+run.bat
+```
+
+### Linux / macOS
+```sh
+chmod +x run.sh
+./run.sh
+```
+
+Both scripts create `.venv/`, install `requirements.txt`, start the server at **`http://127.0.0.1:8765`**, and open it in your browser.
+
+### Manual run
+```sh
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip install -r requirements.txt
+.venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8765
+```
+
+---
+
 ## Features
 
 - **XDF Parsing & Safe Codec (`xdf.py`)**
@@ -53,38 +85,6 @@ Built with **FastAPI** and a single-file **vanilla HTML/CSS/JS** frontend — no
   - Supports streaming responses, collapsible rendered Markdown **Thinking** block with animated spinner, **Stop** button (`Esc`), **Car Profiles** (`localStorage`), and attaching `.csv` logs (truncated to 20 KB) — all tucked into a collapsible **Settings ▾** dropdown above the chat.
   - **Persistent chat history**: Conversations (including context and Thinking blocks) are saved to `sessions/chats.json` across browser refreshes and server restarts, with dropdown switching, new chat (`+`), and delete (`✕`).
   - Editable **System Prompt** stored in `system_prompt.txt` and editable live inside **Settings**.
-
----
-
-## Requirements
-
-- Python 3.11+
-- Dependencies (installed automatically on first run): `fastapi`, `uvicorn`, `pypdf`
-
----
-
-## Installation & Running
-
-### Windows
-Double-click `run.bat` or run:
-```bat
-run.bat
-```
-
-### Linux / macOS
-```sh
-chmod +x run.sh
-./run.sh
-```
-
-Both scripts create `.venv/`, install `requirements.txt`, start the server at **`http://127.0.0.1:8765`**, and open it in your browser.
-
-### Manual run
-```sh
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip install -r requirements.txt
-.venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8765
-```
 
 ---
 
