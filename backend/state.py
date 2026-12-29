@@ -2,7 +2,7 @@
 import hashlib
 import re
 
-from xdf import parse
+from xdf import parse, parse_categories
 
 S = {
     "tables": {},
@@ -14,6 +14,7 @@ S = {
     "name": "",
     "dir": None,
     "cs": False,
+    "cat_order": [],
     "ref": None,
     "_keys": None,
     "_key_by_id": None,
@@ -23,6 +24,7 @@ S = {
 
 def load(xdf_bytes, orig, work, name, folder, keep_ref=False):
     tables, cs = parse(xdf_bytes)
+    cat_order = parse_categories(xdf_bytes)
     S.update(
         tables=tables,
         orig=bytes(orig),
@@ -33,6 +35,7 @@ def load(xdf_bytes, orig, work, name, folder, keep_ref=False):
         name=name,
         dir=folder,
         cs=cs,
+        cat_order=cat_order,
         ref=S["ref"] if keep_ref else None,
         _keys=None,
         _key_by_id=None,
@@ -51,6 +54,7 @@ def clear():
         name="",
         dir=None,
         cs=False,
+        cat_order=[],
         ref=None,
         _keys=None,
         _key_by_id=None,
@@ -275,6 +279,7 @@ def state_payload():
         "ref": S["ref"] and S["ref"]["name"],
         "size": len(S["orig"]),
         "sha256": hashlib.sha256(S["orig"]).hexdigest()[:16] if S["orig"] else "",
+        "cat_order": S["cat_order"],
         "tables": listing(),
     }
 
