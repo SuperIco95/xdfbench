@@ -160,8 +160,11 @@ Edit `system_prompt.txt` directly or inside **Settings → System prompt (system
 
 ## Roadmap
 
-- Support for **MegaSquirt** is planned in the future.
-
+- Support for **MegaSquirt**
+- A2L compatibility
+- WinOLS CSV Map Export compatibility
+- ME7.x Checksum correction during export
+- Requested features from you?
 ---
 
 ## Project Structure
