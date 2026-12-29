@@ -242,6 +242,7 @@ def view(tid):
         "title": t["title"],
         "desc": t["desc"],
         "type": t.get("type", "Tables"),
+        "cats": t.get("cats", []),
         "unit": z.unit,
         "dp": z.dp,
         "math": z.expr,
@@ -336,6 +337,8 @@ def for_ai(name):
         v["ref"] = {"status": "same"}
     elif not r:
         v.pop("ref")
+    if not v.get("cats"):
+        v.pop("cats", None)
     try:
         doc_ctx = docs.get_table_doc_context(v.get("id", ""), v.get("title", ""))
         if doc_ctx:
@@ -343,6 +346,18 @@ def for_ai(name):
     except Exception:
         pass
     return v
+
+
+def categories_summary():
+    """Ordered list of (category, count) for XDFs that define categories."""
+    counts = {}
+    for t in S["tables"].values():
+        for c in t.get("cats", []):
+            counts[c] = counts.get(c, 0) + 1
+    if not counts:
+        return []
+    order = {c: i for i, c in enumerate(S["cat_order"])}
+    return sorted(counts.items(), key=lambda x: (order.get(x[0], len(order)), x[0]))
 
 
 def catalog():
@@ -355,7 +370,10 @@ def catalog():
         z = t["z"]
         rng = table_range(z)
         lim = f"{rng[0]:g}..{rng[1]:g} (step {rng[2]:g})" if rng else f"RO:{z.why or 'over 16 bits'}"
-        lines.append((n if short.count(n) == 1 else i) + f"|{t['title'][:60]}|{z.rows}x{z.cols}|{lim}")
+        line = (n if short.count(n) == 1 else i) + f"|{t['title'][:60]}|{z.rows}x{z.cols}|{lim}"
+        if t.get("cats"):
+            line += "|" + ",".join(t["cats"])
+        lines.append(line)
     S["_catalog"] = "\n".join(lines)
     return S["_catalog"]
 
