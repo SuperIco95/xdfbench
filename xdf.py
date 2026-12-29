@@ -86,6 +86,12 @@ class Axis:
         j=min((k for k in(i-1,i) if 0<=k<len(ys)),key=lambda k:abs(ys[k]-v))
         return xs[j].to_bytes(s.bits//8,"little" if s.little else "big",signed=s.signed)
 
+def parse_categories(data):
+    root=ET.fromstring(data)
+    h=root.find("XDFHEADER")
+    cats={num(c.get("index")):c.get("name","") for c in (h.findall("CATEGORY") if h is not None else []) if c.get("index") is not None and c.get("name")}
+    return [cats[i] for i in sorted(cats)]
+
 def parse(data):
     root=ET.fromstring(data)
     h=root.find("XDFHEADER")
