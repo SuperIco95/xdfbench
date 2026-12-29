@@ -311,22 +311,30 @@ def chat(p: dict):
         "open_in_ui": p.get("active") or None,
     }
     lite_mode = cfg.get("context_mode") == "lite"
+    cats_summary = st.categories_summary()
     system = (
         read_prompt()
         + "\nNever propose values outside a table's allowed min..max range or edits to read-only (RO) tables."
     )
+    if cats_summary:
+        cat_line = ", ".join(f"{name} ({cnt})" for name, cnt in cats_summary)
+        system += (
+            "\nXDF categories (organizational hints only; verify by table title, description, and docs): "
+            + cat_line
+        )
     if lite_mode:
         system += (
             "\nLite context mode: the full table catalog is omitted to save prompt tokens. "
-            "Use search_tables(query) with short 1-2 word queries to find tables by name/description, "
+            "Use search_tables(query) with short 1-2 word queries to find tables by name/description/category, "
             "get_changed_tables() for modified ones, and get_differences() for File 1 vs File 2 diffs. "
             "Do not invent table names or repeat identical searches that returned no results."
             "\nContext: " + json.dumps(ctx)
         )
     else:
+        hdr = "table_id|title|rows x cols|allowed min..max or RO|categories" if cats_summary else "table_id|title|rows x cols|allowed min..max or RO"
         system += (
             "\nContext: " + json.dumps(ctx)
-            + "\nCatalog of all tables (table_id|title|rows x cols|allowed min..max or RO; pass the first field as table_id):\n"
+            + f"\nCatalog of all tables ({hdr}; pass the first field as table_id):\n"
             + st.catalog()
         )
     if p.get("car"):
@@ -391,20 +399,27 @@ def chat(p: dict):
                     yield {"t": "tool", "d": f'{name} {a.get("table_id") or a.get("query") or ""}'.strip()}
                     if name == "search_tables":
                         words = a.get("query", "").lower().split()
+                        def _hay(t):
+                            return (t["title"] + " " + t["desc"] + " " + " ".join(t.get("cats", []))).lower()
+                        def _hit(i, t):
+                            item = {"id": i, "title": t["title"]}
+                            if t.get("cats"):
+                                item["cats"] = t["cats"]
+                            return item
                         out = [
-                            {"id": i, "title": t["title"]}
+                            _hit(i, t)
                             for i, t in S["tables"].items()
-                            if all(w in (t["title"] + " " + t["desc"]).lower() for w in words)
+                            if all(w in _hay(t) for w in words)
                         ][:60]
                         if not out and len(words) > 1:
                             scored = []
                             for i, t in S["tables"].items():
-                                hay = (t["title"] + " " + t["desc"]).lower()
+                                hay = _hay(t)
                                 hits = sum(1 for w in words if w in hay)
                                 if hits:
-                                    scored.append((hits, i, t["title"]))
-                            scored.sort(key=lambda x: (-x[0], x[2]))
-                            out = [{"id": i, "title": title} for _, i, title in scored[:60]]
+                                    scored.append((hits, t["title"], i, t))
+                            scored.sort(key=lambda x: (-x[0], x[1]))
+                            out = [_hit(i, t) for _, _, i, t in scored[:60]]
                     elif name == "get_table":
                         out = st.for_ai(a["table_id"])
                     elif name == "get_changed_tables":
