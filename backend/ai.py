@@ -1,0 +1,303 @@
+"""AI provider clients (OpenAI-compatible & native Anthropic SSE), tool schemas, and job cancellation."""
+import json
+import socket
+import threading
+import urllib.error
+import urllib.request
+
+
+def _fn(name, desc, props, required=None):
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": desc,
+            "parameters": {
+                "type": "object",
+                "properties": props,
+                "required": list(props) if required is None else required,
+            },
+        },
+    }
+
+
+_STR = {"type": "string"}
+_CELL = {
+    "type": "object",
+    "properties": {"row": {"type": "integer"}, "col": {"type": "integer"}, "value": {"type": "number"}},
+    "required": ["row", "col", "value"],
+}
+_CHANGE = {
+    "type": "object",
+    "properties": {"table_id": _STR, "reason": _STR, "cells": {"type": "array", "items": _CELL}},
+    "required": ["table_id", "cells", "reason"],
+}
+
+TOOLS = [
+    _fn("search_tables", "Search tables by title/description", {"query": _STR}),
+    _fn("get_table", "Get one table with axes, allowed [min, max, step] range, and original/current values", {"table_id": _STR}),
+    _fn("get_changed_tables", "List modified tables", {}),
+    _fn("get_differences", "List tables that differ between the loaded file (file 1) and the comparison file (file 2)", {}),
+    _fn(
+        "search_docs",
+        "Search indexed ECU documentation (PDF & JSON) by keyword or table/function name (e.g. LDRXN, KFMIRL). "
+        "Returns matching document, type, page/chunk number, and snippet. Optional doc/kind filters narrow results.",
+        {
+            "query": _STR,
+            "doc": _STR,
+            "kind": {"type": "string", "enum": ["pdf", "json"]},
+        },
+        required=["query"],
+    ),
+    _fn(
+        "get_doc_page",
+        "Read the full text of a specific page/chunk from an indexed ECU PDF or JSON document.",
+        {"doc": _STR, "page": {"type": "integer"}},
+    ),
+    _fn(
+        "propose_changes",
+        "Propose edits for user approval. Rows/cols are 0-based; value is in engineering units and MUST stay "
+        "within the table's allowed [min, max] range (read-only tables cannot be edited).",
+        {"changes": {"type": "array", "items": _CHANGE}, "notes": _STR},
+    ),
+]
+
+JOBS = {}  # running chat requests, so Stop can cut the model connection at once
+JOBS_LOCK = threading.Lock()
+
+
+def register_job(rid):
+    job = {"stop": False, "r": None}
+    with JOBS_LOCK:
+        JOBS[rid] = job
+    return job
+
+
+def pop_job(rid):
+    with JOBS_LOCK:
+        return JOBS.pop(rid, None)
+
+
+def is_anthropic(cfg):
+    return cfg.get("provider") == "anthropic" or "api.anthropic.com" in str(cfg.get("url", "")).lower()
+
+
+def ai_open(cfg, path, body=None):
+    url = cfg["url"].strip().rstrip("/") + path
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("Invalid AI base URL")
+    headers = {"Content-Type": "application/json"}
+    key = (cfg.get("key") or "").strip()
+    if key:
+        if is_anthropic(cfg):
+            headers["x-api-key"] = key
+            headers["anthropic-version"] = "2023-06-01"
+        else:
+            headers["Authorization"] = "Bearer " + key
+    elif is_anthropic(cfg):
+        headers["anthropic-version"] = "2023-06-01"
+    try:
+        req = urllib.request.Request(url, json.dumps(body).encode() if body else None, headers)
+        return urllib.request.urlopen(req, timeout=600 if body else 15)
+    except urllib.error.HTTPError as e:
+        raise ValueError(f"AI server returned {e.code}: {e.read().decode(errors='replace')[:500]}")
+    except urllib.error.URLError as e:
+        raise ValueError(f"Cannot connect to {url}: {e.reason}")
+
+
+def ai_complete_once(cfg, messages, max_tokens=48):
+    if is_anthropic(cfg):
+        sys_txt = "\n\n".join(str(m["content"]) for m in messages if m.get("role") == "system" and m.get("content"))
+        msgs = [{"role": m["role"], "content": str(m.get("content", ""))} for m in messages if m.get("role") != "system"]
+        payload = {"model": cfg["model"], "max_tokens": max_tokens, "messages": msgs, "stream": False}
+        if sys_txt:
+            payload["system"] = sys_txt
+        with ai_open(cfg, "/messages", payload) as r:
+            j = json.load(r)
+        parts = [b.get("text", "") for b in j.get("content") or [] if b.get("type") == "text"]
+        return "".join(parts).strip()
+    payload = {"model": cfg["model"], "messages": messages, "max_tokens": max_tokens, "stream": False}
+    with ai_open(cfg, "/chat/completions", payload) as r:
+        j = json.load(r)
+    return str(j["choices"][0]["message"].get("content") or "").strip()
+
+
+def cut_connection(r):
+    try:
+        r.fp.raw._sock.shutdown(socket.SHUT_RDWR)
+    except Exception:
+        pass
+
+
+def stop_job(rid):
+    with JOBS_LOCK:
+        job = JOBS.get(rid)
+        if not job:
+            return
+        job["stop"] = True
+        conn = job["r"]
+    if conn:
+        cut_connection(conn)
+
+
+def to_anthropic_payload(body):
+    sys_parts = []
+    out = []
+    for m in body["messages"]:
+        role = m.get("role")
+        if role == "system":
+            if m.get("content"):
+                sys_parts.append(str(m["content"]))
+        elif role == "tool":
+            block = {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": str(m.get("content", ""))}
+            if out and out[-1]["role"] == "user" and isinstance(out[-1]["content"], list):
+                out[-1]["content"].append(block)
+            else:
+                out.append({"role": "user", "content": [block]})
+        elif role == "assistant":
+            blocks = []
+            if m.get("content"):
+                blocks.append({"type": "text", "text": str(m["content"])})
+            for tc in m.get("tool_calls") or []:
+                f = tc.get("function") or {}
+                try:
+                    inp = json.loads(f.get("arguments") or "{}")
+                except Exception:
+                    inp = {}
+                blocks.append({"type": "tool_use", "id": tc["id"], "name": f.get("name", ""), "input": inp})
+            if blocks:
+                out.append({"role": "assistant", "content": blocks})
+        else:
+            out.append({"role": "user", "content": str(m.get("content", ""))})
+    tools = [
+        {"name": t["function"]["name"], "description": t["function"]["description"], "input_schema": t["function"]["parameters"]}
+        for t in body.get("tools") or []
+    ]
+    req = {"model": body["model"], "max_tokens": 4096, "messages": out, "stream": True}
+    if sys_parts:
+        req["system"] = "\n\n".join(sys_parts)
+    if tools:
+        req["tools"] = tools
+    if "temperature" in body:
+        req["temperature"] = body["temperature"]
+    return req
+
+
+def anthropic_stream(cfg, body, job):
+    """Native Anthropic /v1/messages SSE stream, normalized to OpenAI message/tool_calls format."""
+    text = ""
+    calls = {}
+    blocks = {}
+    done = False
+    payload = to_anthropic_payload(body)
+    with ai_open(cfg, "/messages", payload) as r:
+        job["r"] = r
+        if job["stop"]:
+            return
+        for line in r:
+            line = line.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if not data:
+                continue
+            j = json.loads(data)
+            et = j.get("type")
+            if et == "error":
+                err = j.get("error") or {}
+                raise ValueError(f"AI error: {err.get('message') or err}")
+            elif et == "content_block_start":
+                idx = j.get("index", 0)
+                cb = j.get("content_block") or {}
+                blocks[idx] = cb
+                if cb.get("type") == "tool_use":
+                    calls[idx] = {
+                        "id": cb.get("id") or f"call{idx}",
+                        "type": "function",
+                        "function": {"name": cb.get("name", ""), "arguments": ""},
+                    }
+            elif et == "content_block_delta":
+                idx = j.get("index", 0)
+                d = j.get("delta") or {}
+                dt = d.get("type")
+                if dt == "text_delta" and d.get("text"):
+                    text += d["text"]
+                    yield "text", d["text"]
+                elif dt == "thinking_delta" and d.get("thinking"):
+                    yield "think", d["thinking"]
+                elif dt == "input_json_delta" and idx in calls:
+                    calls[idx]["function"]["arguments"] += d.get("partial_json", "")
+            elif et == "message_stop":
+                done = True
+                break
+    if job["stop"]:
+        return
+    if not done:
+        raise ValueError("Connection to the model closed before the response finished.")
+    m = {"role": "assistant", "content": text}
+    if calls:
+        m["tool_calls"] = [
+            {**calls[k], "function": {**calls[k]["function"], "arguments": calls[k]["function"]["arguments"] or "{}"}}
+            for k in sorted(calls)
+        ]
+    yield "message", m
+
+
+def ai_stream(cfg, body, job):
+    """Yields ('think'|'text', delta) while generating, then ('message', assistant message)."""
+    if is_anthropic(cfg):
+        yield from anthropic_stream(cfg, body, job)
+        return
+    text = ""
+    calls = {}
+    done = False
+    with ai_open(cfg, "/chat/completions", {**body, "stream": True}) as r:
+        job["r"] = r
+        if job["stop"]:
+            return
+        if "json" in r.headers.get("Content-Type", ""):  # server ignored stream=True
+            m = json.load(r)["choices"][0]["message"]
+            if m.get("content"):
+                yield "text", m["content"]
+            yield "message", m
+            return
+        for line in r:
+            line = line.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                done = True
+                break
+            j = json.loads(data)
+            if j.get("error"):
+                raise ValueError(f"AI error: {j['error']}")
+            if not j.get("choices"):
+                continue
+            ch = j["choices"][0]
+            d = ch.get("delta") or {}
+            done = done or bool(ch.get("finish_reason"))
+            think = d.get("reasoning_content") or d.get("reasoning")
+            if think:
+                yield "think", think
+            if d.get("content"):
+                text += d["content"]
+                yield "text", d["content"]
+            for c in d.get("tool_calls") or []:
+                n = c.get("index", 0)
+                x = calls.setdefault(n, {"id": f"call{n}", "type": "function", "function": {"name": "", "arguments": ""}})
+                if c.get("id"):
+                    x["id"] = c["id"]
+                f = c.get("function") or {}
+                if f.get("name"):
+                    x["function"]["name"] = f["name"]
+                x["function"]["arguments"] += f.get("arguments") or ""
+    if job["stop"]:
+        return
+    if not done:
+        raise ValueError("Connection to the model closed before the response finished.")
+    m = {"role": "assistant", "content": text}
+    if calls:
+        m["tool_calls"] = [calls[k] for k in sorted(calls)]
+    yield "message", m
+

@@ -1,0 +1,634 @@
+{
+  "document_title": "Bosch ME7.5 Core Tuning Modules — Structured English Reference",
+  "source_pdf": "ME7.5-funktionssrahmen.pdf",
+  "scope": "Structured English synthesis of the primary calibration-relevant Funktionsbeschreibung (FB) modules from the Bosch ME7 Funktionsrahmen. Original Bosch map names, codewords, and RAM variables are preserved verbatim.",
+  "search_index": {
+    "pops_and_bangs_overrun": [
+      "BBSAWE",
+      "ZWMIN",
+      "ZWGRU",
+      "KFTVSA",
+      "CWSAWE",
+      "TVSAG0",
+      "KFZWMN",
+      "KFZWMNST",
+      "KFZW",
+      "KFZW2",
+      "KFNWEGM",
+      "LAMFA"
+    ],
+    "boost_load_control": [
+      "LDRLMX",
+      "LDRPID",
+      "DLDR",
+      "LDRXN",
+      "LDRXNZK",
+      "LDORXN",
+      "KFLDHBN",
+      "KFTARX",
+      "KFTARXZK",
+      "KFLDRL",
+      "KFLDIMX",
+      "KFLDRQ0",
+      "KFLDRQ1",
+      "KFLDRQ2",
+      "LDRQ0S",
+      "LDRQ0DY",
+      "LDRQ1ST",
+      "KFDLULS",
+      "DLUL",
+      "TDLDRA"
+    ],
+    "overboost_protection": [
+      "DLDR",
+      "LDRLMX",
+      "KFDLULS",
+      "TULV1",
+      "TULV3",
+      "DLUL",
+      "LDORXN",
+      "DPUPS",
+      "TDLDRA",
+      "EDLDRP"
+    ],
+    "fuel_lambda_enrichment": [
+      "LAMFAW",
+      "LAMBTS",
+      "LAMFA",
+      "TLAFA",
+      "DLAMOB",
+      "LAMRLMN",
+      "KFLAMKR",
+      "KFLBTS",
+      "KFDLBTS",
+      "KFFDLBTS",
+      "TABGBTS",
+      "FBSTABGM"
+    ],
+    "injectors_scaling": [
+      "RKTI",
+      "KRKTE",
+      "FKKVS",
+      "TVUB",
+      "TEMIN",
+      "TEMINVA"
+    ],
+    "maf_airflow_scaling": [
+      "GGHFM",
+      "MLHFM",
+      "MLOFS",
+      "KFKHFM",
+      "FKMSHFM"
+    ],
+    "ignition_timing_dwell": [
+      "ZWGRU",
+      "ZWMIN",
+      "ZUESZ",
+      "KFZW",
+      "KFZW2",
+      "KFDZK",
+      "KFSWKFZK",
+      "KFZWMN",
+      "KFZWMNST",
+      "KFZWOP",
+      "KFZWOP2",
+      "KFSZT",
+      "FTOMN"
+    ],
+    "torque_model_and_limits": [
+      "MDBAS",
+      "MDZUL",
+      "FUEREG",
+      "KFMIOP",
+      "KFMIRL",
+      "KFZWOP",
+      "KFZWOP2",
+      "ETALAM",
+      "KFMIZUFIL",
+      "KFMIZUOF",
+      "KFDMINS"
+    ],
+    "rev_limiter": [
+      "NMAXMD",
+      "BGVMAX",
+      "NMAX",
+      "NMAXOG",
+      "DNMAXH",
+      "ITNMXH",
+      "TNMXH",
+      "TMOTNMX",
+      "VNMX",
+      "CWNMAXMD",
+      "KLTNMXPR",
+      "DNSIRES",
+      "MDIMX"
+    ],
+    "vvt_camshaft": [
+      "BBNWS",
+      "NWSOLLE",
+      "NWWUE",
+      "KFNWSE",
+      "KFNWWLE",
+      "KFNWKHE",
+      "FNWTME",
+      "CWNWSE",
+      "CWNWSG",
+      "DNLLSNW",
+      "TANW",
+      "TVNWSTTM"
+    ],
+    "emissions_dtc_delete": [
+      "PROKONAL",
+      "DEKON_DEVE",
+      "DHLSHK",
+      "DHLSHKE",
+      "SLS",
+      "ESKONF",
+      "CDKAT",
+      "CDHSH",
+      "CDHSHE",
+      "CDLASH",
+      "CDLATV",
+      "CDLDP",
+      "CDSLS",
+      "CDTES",
+      "CDNWS",
+      "CWSLS"
+    ],
+    "knock_control": [
+      "KRKE",
+      "KFKEF1",
+      "KFKEF2",
+      "KFKEF3",
+      "KFKEF4",
+      "KFLAMKR",
+      "KFLAMKRL"
+    ],
+    "maf_and_map_sensors": [
+      "GGHFM",
+      "DHFM",
+      "GGDSAS",
+      "MLHFM",
+      "MLOFS",
+      "KFKHFM",
+      "KFMLDMN",
+      "KFMLDMX",
+      "DSLOFS"
+    ]
+  },
+  "modules": [
+    {
+      "code": "LDRLMX",
+      "version": "3.100",
+      "pdf_pages": [855, 856, 857, 858, 859, 860, 861],
+      "category": "Boost / Load",
+      "title_en": "Maximum Permissible Engine Load (Air Charge)",
+      "summary_en": "Computes the maximum allowed relative air charge (rlmx / rlmax_w). The main path starts from RPM-dependent LDRXN, adds knock-corrected overboost delta (drlmaxo), and scales multiplicatively with intake-air-temperature map KFTARX(nmot, tans). Sub-function FLDRRX reduces load based on filtered knock retard (wkrma): a long-term octane term above RLKRLDA (using KFFLLDE) and a short-term dynamic term (using KFFSLDE). Overboost is reduced separately via KFFLDEO. To protect the turbocharger at high altitude, KFLDHBN(nmot, tans or tumc via CWRLMX) caps the maximum compressor pressure ratio multiplied by ambient pressure. On system fault, LDPBN limits pressure; on overboost fault (E_ldo), load switches to protection curve LDORXN.",
+      "key_maps_and_constants": [
+        "LDRXN",
+        "LDRXNZK",
+        "LDORXN",
+        "KFLDHBN",
+        "KFTARX",
+        "KFTARXZK",
+        "KFFLLDE",
+        "KFFSLDE",
+        "KFFLDEO",
+        "KFFWLLDE",
+        "RLKRLDA",
+        "TLKRLDAB",
+        "TLKRLDAU",
+        "TSKRLDAB",
+        "TSKRLDAU",
+        "CWRLMX",
+        "LDPBN"
+      ],
+      "key_variables": ["rlmx", "rlmax_w", "drlmaxo", "wkrma", "wkrmstat", "wkrmsu", "tans", "tumc", "E_ldo"],
+      "safety_notes": "Bosch explicitly warns that the largest possible rl reduction must exceed RLKRLDA to avoid a deadlock in the long-term knock adaptation path. KFTARX reduces load above tans > 75 C (linearly toward ~0.8 at 120 C); LDRXNZK is typically ~15% below LDRXN; KFLDHBN protects the turbo from overspeeding at altitude."
+    },
+    {
+      "code": "LDRPID",
+      "version": "25.10",
+      "pdf_pages": [867, 868, 869, 870, 871, 872, 873, 874],
+      "category": "Boost / PID",
+      "title_en": "Boost Pressure PID Controller (3PR2)",
+      "summary_en": "When boost control is active (B_ldr), computes control deviation lde = plsol - pvdkds (target boost minus pressure upstream of throttle). Uses a 3-parameter PID controller with adaptive semi-feedforward I-term clamped within a tolerance band around steady-state wastegate duty cycle. To linearize the nonlinear wastegate plant across the full duty cycle range, KFLDRL transforms the controller's raw duty cycle request before outputting to the N75 valve. Operates in two modes: quasi-steady PI (!B_lddy, weaker response) and dynamic PID (B_lddy, stronger response on large error).",
+      "key_maps_and_constants": [
+        "KFLDRL",
+        "KFLDIMX",
+        "KFLDRQ0",
+        "KFLDRQ1",
+        "KFLDRQ2",
+        "LDRQ0S",
+        "LDRQ0DY",
+        "LDRQ1ST"
+      ],
+      "key_variables": ["B_ldr", "B_lddy", "lde", "plsol", "pvdkds", "ldptv", "lditv", "ldrdtv"],
+      "safety_notes": "Changing wastegate hardware or target boost without recalibrating KFLDRL (linearization) and KFLDIMX (I-term limit) causes boost spikes, oscillation, or sluggish spool."
+    },
+    {
+      "code": "DLDR",
+      "version": "2.140",
+      "pdf_pages": [876, 877, 878, 879, 880, 881, 882, 883, 884],
+      "category": "Boost / Diagnostics",
+      "title_en": "Boost Pressure Control Deviation & Overboost Monitoring",
+      "summary_en": "Checks plausibility of boost deviation lde in both directions. If negative deviation (-lde, actual > target) exceeds KFDLULS for time TULV1, overboost fault E_ldo is set; the ECU closes the throttle (when pressure excess > DPUPS) and switches rlmx to protection curve LDORXN. Self-healing requires staying near WOT (nmot > NDLDRAPU and rl_w > SDLDRL) for TULV3 with -lde < KFDLULS - DLUL. If positive deviation (lde > EDLDRP, actual < target) persists for TDLDRA while the PID I-term is maxed (>= LDTVMX), underboost fault E_ldra is set. Path B_mxldra compares ps_w / pvdkds_w against an alpha/n limit to catch major charge leaks or MAF/MAP correlation errors.",
+      "key_maps_and_constants": [
+        "KFDLULS",
+        "DLUL",
+        "TULV1",
+        "TULV3",
+        "TDLDRA",
+        "TDLDRA2",
+        "EDLDRP",
+        "TVLDMX",
+        "LDORXN",
+        "DPUPS",
+        "NDLDRAPU",
+        "SDLDRL"
+      ],
+      "key_variables": ["lde", "E_ldo", "E_ldra", "B_ldra", "B_mxldra", "pspvds_w"],
+      "safety_notes": "Raising KFDLULS excessively disables overboost protection and can overstress the turbocharger or cause lean/knock damage if the wastegate sticks closed."
+    },
+    {
+      "code": "BBSAWE",
+      "version": "18.150",
+      "pdf_pages": [710, 711, 712, 713, 714],
+      "category": "Overrun / Pops and Bangs",
+      "title_en": "Overrun Fuel Cut-Off Readiness (Schubabschalten)",
+      "summary_en": "Determines when overrun fuel cut-off (B_sab = 1) is permitted. Requires: nmot above cut-off threshold (nsa = nwe + dnsa), engine-temp-dependent post-start timer TVSATM elapsed, modeled catalyst temperature below limits (B_tatmsa), idle condition B_ll set, dashpot inactive, and no fuel-cut inhibit from cruise/SLS/cat-heating/torque demand. After conditions are met, B_sab is delayed by temperature- and RPM-dependent KFTVSA when the clutch switch is pressed — or always (regardless of clutch switch) when CWSAWE Bit 0 = 1. In gear 0, fuel cut can also be delayed by TVSAG0.",
+      "key_maps_and_constants": [
+        "KFTVSA",
+        "CWSAWE",
+        "TVSAG0",
+        "TVSATM",
+        "KFNWEGM"
+      ],
+      "key_variables": ["B_sab", "nsa", "nwe", "dnsa", "B_ll", "B_dash", "B_tatmsa", "B_savmd"],
+      "safety_notes": "Extending KFTVSA (delaying overrun fuel cut) together with retarded ignition timing in KFZW/KFZWMN causes unburned fuel combustion in the exhaust (pops & bangs), raising exhaust gas, turbine, and catalytic converter temperatures sharply. Can destroy OEM cats and stress turbochargers."
+    },
+    {
+      "code": "LAMFAW",
+      "version": "7.100",
+      "pdf_pages": [1022, 1023, 1024, 1025, 1026],
+      "category": "Fuel / Lambda",
+      "title_en": "Driver-Demand Lambda Enrichment (WOT Fueling)",
+      "summary_en": "Generates target lambda enrichment (lamfa_w) when the driver requests high torque via mrfa_w (classic full-load enrichment). Can be delayed by timer TLAFA. During turbocharger overboost, adds extra enrichment from delta-lambda curve DLAMOB. High-altitude enrichment suppression is controlled via LAMFAS/TLAMFAS. Sub-functions also handle knock-based enrichment (LAMKR/KFLAMKR/KFLAMKRL), warm-up enrichment (LAMWL), and low-load combustibility enrichment (LAMRLMN). Torque interventions (ASR, NMAX) can suppress LAMFA enrichment via CWMFAW Bit 1.",
+      "key_maps_and_constants": [
+        "LAMFA",
+        "TLAFA",
+        "DLAMOB",
+        "LAMFAS",
+        "TLAMFAS",
+        "LAMRLMN",
+        "KFLAMKR",
+        "KFLAMKRL",
+        "CWMFAW"
+      ],
+      "key_variables": ["lamfa_w", "mrfa_w", "B_kh"],
+      "safety_notes": "Default LAMFA is 1.0 across axes; values < 1.0 enrich the mixture. Running too lean at high load/boost increases knock and EGT risk."
+    },
+    {
+      "code": "LAMBTS",
+      "version": "2.120",
+      "pdf_pages": [1035, 1036, 1037, 1038, 1039],
+      "category": "Fuel / Component Protection",
+      "title_en": "Exhaust / Catalyst / Turbo Component Protection Enrichment",
+      "summary_en": "Protects thermally critical exhaust components (exhaust manifold/O2 sensor TABGBTS, catalyst TKATBTS/TIKATBTS, cylinder head TWISTBTS, turbocharger TWILABTS) by enriching target lambda via KFLBTS (values < 1.0) once modeled temperatures exceed thresholds (with hysteresis DTBTS/DTWISBTS and timers TDLAMBTS/TVLBTS). When ignition timing is retarded from base timing, the efficiency loss detazwbs triggers additional enrichment via KFDLBTS, weighted by KFFDLBTS(nmot, rl) and FBSTABGM.",
+      "key_maps_and_constants": [
+        "KFLBTS",
+        "KFDLBTS",
+        "KFFDLBTS",
+        "FBSTABGM",
+        "TABGBTS",
+        "TKATBTS",
+        "TIKATBTS",
+        "TWISTBTS",
+        "TWILABTS",
+        "DTBTS",
+        "TVLBTS",
+        "TDLAMBTS"
+      ],
+      "key_variables": ["tabgm", "tabgkrm", "tkatm", "tikatm", "twistm", "etazwg", "etazwim", "detazwbs"],
+      "safety_notes": "Raising TABGBTS/TKATBTS or zeroing KFFDLBTS delays or disables thermal protection enrichment. Retarded timing (including pops & bangs) strongly raises EGT; disabling BTS protection increases risk of melted cats, cracked manifolds, or damaged turbo turbines."
+    },
+    {
+      "code": "RKTI",
+      "version": "11.40",
+      "pdf_pages": [1392, 1393, 1394, 1395, 1396, 1397],
+      "category": "Fuel / Injectors",
+      "title_en": "Injector Pulse Width Calculation",
+      "summary_en": "Converts relative fuel mass (rk_w) via injector scaling constant KRKTE (frkte) into ideal effective injection time tevfa_w. Multiplies by FKKVS(nmot_w, tevfa_w) to compensate for injector nonlinearity and fuel-rail pulsations (especially returnless systems). Adds battery-voltage dead-time compensation TVUB (tvu_w) to produce total injector pulse width ti_b1 = te_w + tvu_w. Enforces minimum pulse width TEMIN (and TEMINVA on cold deceleration). At high RPM, if required pulse width exceeds theoretical maximum (timxth_w), a PI controller reduces target torque.",
+      "key_maps_and_constants": [
+        "KRKTE",
+        "FKKVS",
+        "TVUB",
+        "TEMIN",
+        "TEMINVA",
+        "CWPKAPP",
+        "PSAPES"
+      ],
+      "key_variables": ["rk_w", "frkte", "tevfa_w", "te_w", "tvu_w", "ti_b1", "ti_w", "timx_w", "timxth_w", "B_temin"],
+      "safety_notes": "When changing injector size or fuel pressure, KRKTE, TVUB, and TEMIN must be matched together before adjusting FKKVS or fuel maps. Pulse width resolutions scale with 20 MHz crystal frequency."
+    },
+    {
+      "code": "GGHFM",
+      "version": "57.60",
+      "pdf_pages": [262, 263, 264, 265, 266],
+      "category": "MAF / Airflow",
+      "title_en": "Hot-Film Mass Air Flow (HFM) Sensor Signal Processing",
+      "summary_en": "Samples the MAF sensor voltage every 1 ms and linearizes it via MLHFM (positive values only). For HFM5 sensors with backflow capability, subtracts offset MLOFS after segment averaging. During idle, blends measured airflow with maximum plausible idle airflow using FKMSHFM to prevent stalling on signal short to battery+. On turbo engines (SY_TURBO), pulsation factor fpuk is fixed to 1.0 and airflow mshfm_w is fine-corrected via KFKHFM.",
+      "key_maps_and_constants": [
+        "MLHFM",
+        "MLOFS",
+        "KFKHFM",
+        "FKMSHFM",
+        "CWHFMPUKL1",
+        "CWHFMPUKL2"
+      ],
+      "key_variables": ["mshfm_w", "mldmx_w", "fpuk", "fkhfm"],
+      "safety_notes": "After installing a larger MAF housing, MLHFM (and MLOFS if needed) must be accurately rescaled; errors corrupt calculated load (rl_w), fueling, timing lookup, and torque modeling simultaneously."
+    },
+    {
+      "code": "ZWGRU",
+      "version": "23.110",
+      "pdf_pages": [920, 921],
+      "category": "Ignition Timing",
+      "title_en": "Base Ignition Timing Calculation",
+      "summary_en": "Computes base ignition advance (zwgru) from KFZW(nmot_w, rl_w), optionally interpolating with KFZW2 based on camshaft switching/overlap (fnwue / wnwue) for 2-point or continuous VVT (SY_NWS). Applies knock-based switching/offset maps (KFDZK, KFSWKFZK, CNOKT, TSWKR), cylinder/bank offsets (CWZWBANK), and dynamic corrections (KFDZWKG, KFDWSZ).",
+      "key_maps_and_constants": [
+        "KFZW",
+        "KFZW2",
+        "KFDZK",
+        "KFSWKFZK",
+        "CNOKT",
+        "TSWKR",
+        "CWZWBANK",
+        "DZWNWSUE",
+        "KFDZWKG",
+        "KFDWSZ"
+      ],
+      "key_variables": ["zwgru", "zwnws", "fnwue", "wnwue", "wkrma", "B_krdws"],
+      "safety_notes": "Advancing KFZW/KFZW2 too aggressively causes knock and severe engine damage; retarding excessively raises EGT and exhaust manifold/turbo temperatures."
+    },
+    {
+      "code": "ZWMIN",
+      "version": "5.10",
+      "pdf_pages": [959, 960, 961, 962, 963, 964],
+      "category": "Ignition Timing / Overrun",
+      "title_en": "Latest Permissible (Most Retarded) Ignition Angle",
+      "summary_en": "Provides the latest allowed ignition angle (zwspae) and minimum timing efficiency (etazwmn) for torque intervention and ignition clamping. Computed from combustion limit map KFZWMN, optional catalyst heating map (via CWKHZW), or engine-protection map. Bosch explicitly notes that with KFZWMN values during start/post-start, clearly audible combustion in the exhaust tract occurs; KFZWMNST handles start transition damping. Advancing the retard limit when cold reduces unintended exhaust afterburning.",
+      "key_maps_and_constants": [
+        "KFZWMN",
+        "KFZWMNST",
+        "CWKHZW"
+      ],
+      "key_variables": ["zwspae", "etazwmn"],
+      "safety_notes": "Lowering (retarding) KFZWMN allows stronger timing retard during torque cuts, shifts, and overrun fuel-cut delay (pops & bangs), directly causing exhaust combustion and high exhaust/cat/turbo temperatures."
+    },
+    {
+      "code": "ZUESZ",
+      "version": "3.100",
+      "pdf_pages": [913, 914, 915, 916, 917, 918, 919],
+      "category": "Ignition / Dwell",
+      "title_en": "Ignition Coil Dwell Time",
+      "summary_en": "Calculates coil charging (dwell) time (szout) and converts it to dwell angle (swout) for spark scheduling, including dynamic lead compensation for rapid engine acceleration above SY_NZUEB (800 rpm). Minimum spark/coil constraints involve FTOMN and KFSZT.",
+      "key_maps_and_constants": [
+        "KFSZT",
+        "FTOMN"
+      ],
+      "key_variables": ["szout", "swout", "tseg"],
+      "safety_notes": "Excessive dwell time overheats ignition coils/igniters and risks component failure; too little dwell causes weak spark and misfires under high boost."
+    },
+    {
+      "code": "MDBAS",
+      "version": "8.30",
+      "pdf_pages": [631, 632, 633],
+      "category": "Torque Model",
+      "title_en": "Base & Optimum Indicated Torque / Optimum Timing",
+      "summary_en": "Calculates optimum indicated torque at lambda=1 (mioptl1_w) via KFMIOP, multiplies by lambda efficiency (ETALAM) and ignition efficiency to obtain base torque mibas. Computes optimum ignition angle (zwoptl1) from KFZWOP, interpolating or offsetting with KFZWOP2 according to VVT configuration (SY_NWS: 0=none, 1=2-point, 2=continuous).",
+      "key_maps_and_constants": [
+        "KFMIOP",
+        "KFZWOP",
+        "KFZWOP2",
+        "ETALAM"
+      ],
+      "key_variables": ["mioptl1_w", "mibas", "etalab", "zwoptl1", "fnwue", "wnwue"],
+      "safety_notes": "KFMIOP and KFMIRL must stay mutually consistent (inverse relationship). Desyncing KFMIOP/KFZWOP breaks torque-intervention accuracy and can trigger Level 2 torque monitoring faults."
+    },
+    {
+      "code": "MDZUL",
+      "version": "6.31",
+      "pdf_pages": [628, 629, 630],
+      "category": "Torque Monitoring",
+      "title_en": "Maximum Permissible Indicated Torque (Level 1 / Level 2 Guard)",
+      "summary_en": "Computes maximum permissible indicated torque (miszul_w and miszull_w) from KFMIZUFIL(nmot, wped) plus cold/post-start friction (KFDMINS), cat-heating delta (KLDMKH), and accessory loads, then applies offset map KFMIZUOF. Prevents Level 1 torque coordination from requesting more torque than Level 2 safety monitoring allows (which would trigger fault reaction SKA).",
+      "key_maps_and_constants": [
+        "KFMIZUFIL",
+        "KFMIZUOF",
+        "KFDMINS",
+        "KLDMKH",
+        "TMNSMN",
+        "TANSMN"
+      ],
+      "key_variables": ["miszul_w", "miszull_w", "wped"],
+      "safety_notes": "Level 1 and Level 2 torque monitoring limits must remain consistent. Disabling KFMIZUOF without updating Level 2 monitoring can trigger limp-mode/fuel-cut (SKA) reactions."
+    },
+    {
+      "code": "NMAXMD",
+      "version": "4.80",
+      "pdf_pages": [752, 753, 754, 755, 756],
+      "category": "Rev Limiter",
+      "title_en": "Torque-Based Engine Speed Limiter (NMAX / NMAXOG)",
+      "summary_en": "Uses a PI controller with RPM prediction (horizon KLTNMXPR, active only on positive RPM gradient) comparing predicted engine speed (nmotpr_w) against NMAX. When exceeded, subtracts proportional and integral torque deltas from driver-demand torque to smoothly clamp speed at NMAX (output clamped to MDIMX). Deactivates when speed drops below NMAX or deviation exceeds DNSIRES to prevent harsh undershoot. Optional raised limit NMAXOG (enabled via CWNMAXMD Bit 0 when tmot >= TMOTNMX and vehicle speed >= VNMX) allows temporarily higher RPM for duration TNMXH with inhibit/recovery time ITNMXH. Hard cutback triggers at NMAXOG + DNMAXH.",
+      "key_maps_and_constants": [
+        "NMAX",
+        "NMAXOG",
+        "DNMAXH",
+        "ITNMXH",
+        "TNMXH",
+        "TMOTNMX",
+        "VNMX",
+        "CWNMAXMD",
+        "KLTNMXPR",
+        "DNSIRES",
+        "MDIMX"
+      ],
+      "key_variables": ["nmotpr_w", "dnsi_w", "minmx_w", "dmnmxp_w", "dmnmxi_w", "B_nmax", "B_nmaxh"],
+      "safety_notes": "Raising NMAX/NMAXOG above safe mechanical valve-float/rod limits risks severe internal engine damage. VNMX prevents holding the raised limit while stationary."
+    },
+    {
+      "code": "BBNWS",
+      "version": "2.10",
+      "pdf_pages": [799, 800, 801, 802, 803, 804, 805],
+      "category": "VVT / Camshaft Control",
+      "title_en": "Camshaft Adjustment Operating Conditions & Enable Logic",
+      "summary_en": "Central coordinator that computes the master camshaft control enable bit B_nws regardless of VVT hardware type (2-point or continuous, intake or exhaust). B_nws requires engine temp > TMNW, intake temp > TANW, no sensor/phase faults (E_ta, B_ephs), post-start delay TVNWNST elapsed, RPM within bounds, and idle/cat-heating conditions allowed by CWNWLL and CWNWSE.",
+      "key_maps_and_constants": [
+        "CWNWSE",
+        "CWNWSG",
+        "CWNWLL",
+        "TMNW",
+        "TANW",
+        "TVNWNST",
+        "DNLLSNW",
+        "CWMDAPP"
+      ],
+      "key_variables": ["B_nws", "tmot", "tans", "B_ll", "B_kh", "B_ephs"],
+      "safety_notes": "Forcing VVT active outside safe temperature or sensor-fault windows can cause rough idle, oil-pressure issues, or misfires."
+    },
+    {
+      "code": "NWSOLLE",
+      "version": "2.30",
+      "pdf_pages": [807, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819],
+      "category": "VVT / Camshaft Control",
+      "title_en": "Intake Camshaft Target Angle",
+      "summary_en": "Computes target intake camshaft angle from setpoint maps (KFNWSE, KFNWWLE, KFNWKHE, weighted by FNWTME) when B_nws is active. During calibration, WNWSEAPP/KFWNWSAPE can override the target. Output is clamped between wnwsmne_w and wnwsmxe_w (WNWSMXE for 2-point VVT; adapted reference-dependent limit for continuous VVT via CWNWSE Bit 4).",
+      "key_maps_and_constants": [
+        "KFNWSE",
+        "KFNWWLE",
+        "KFNWKHE",
+        "FNWTME",
+        "CWNWSE",
+        "CWNWSG",
+        "WNWSEAPP",
+        "WNWSMXE"
+      ],
+      "key_variables": ["B_nws", "wnwsmne_w", "wnwsmxe_w", "wnwadmne"],
+      "safety_notes": "Keep KFZW/KFZW2 and KFZWOP/KFZWOP2 aligned with any VVT switching/target changes, since overlap directly alters internal EGR and knock tendency."
+    },
+    {
+      "code": "NWWUE",
+      "version": "5.20",
+      "pdf_pages": [820, 821],
+      "category": "VVT / Camshaft Control",
+      "title_en": "Camshaft Overlap Angle Interface",
+      "summary_en": "Bridges VVT position into other ME7 functions (ignition timing, torque model). Computes total overlap angle (wnwu_w), base overlap (wnwug_w), adjustment overlap (wnwvu_w), and normalized overlap factor fnwue (0.0 = minimum overlap, 1.0 = maximum intake cam advance/overlap) used to interpolate between KFZW/KFZW2 and KFZWOP/KFZWOP2.",
+      "key_maps_and_constants": [
+        "CWNWSE",
+        "KFNWSE",
+        "KFNWWLE",
+        "FNWTME"
+      ],
+      "key_variables": ["wnwu_w", "wnwug_w", "wnwvu_w", "fnwu_w", "fnwue"],
+      "safety_notes": "Incorrect overlap interpretation desynchronizes base/optimum timing interpolation."
+    },
+    {
+      "code": "SLS",
+      "version": "88.150",
+      "pdf_pages": [1249, 1250, 1251, 1252, 1253, 1254, 1255, 1256, 1257, 1258, 1259, 1260, 1261, 1262],
+      "category": "Emissions / Secondary Air",
+      "title_en": "Secondary Air Injection (SAI) Control",
+      "summary_en": "Coordinated by catalyst heating (BBKHZ). Activates the SAI pump (B_slp) and valve (B_slv/B_sls) when B_kh = 1 and integrated air mass exceeds IMLSLMN, inside start coolant window TMSSLU < tmst < TMSSLO and intake air window TASLSU < tans < TASLSO. CWSLS Bit 0 allows start-phase activation within TMSSLSTU..TMSSLSTO (if battery > UBSLSTMN); Bit 1 defers activation until vehicle speed > VSLS.",
+      "key_maps_and_constants": [
+        "CWSLS",
+        "CDSLS",
+        "TMSSLU",
+        "TMSSLO",
+        "TMSSLSTU",
+        "TMSSLSTO",
+        "TASLSU",
+        "TASLSO",
+        "VSLS",
+        "TSLPMN",
+        "TVSLON"
+      ],
+      "key_variables": ["B_sls", "B_slv", "B_slp", "B_kh", "tmst", "tans"],
+      "safety_notes": "When physically removing SAI hardware, software diagnostics (CDSLS/CWSLS) and output stage configuration (ESKONF) must be matched consistently to avoid fault codes."
+    },
+    {
+      "code": "PROKONAL",
+      "version": "1.30",
+      "pdf_pages": [1697, 1698, 1699, 1700, 1701, 1702, 1703, 1704, 1705],
+      "category": "Configuration / Diagnostics",
+      "title_en": "Project Configuration & Diagnostic Switch Conventions",
+      "summary_en": "Documents non-calibratable system constants (SY_*) and project configuration conventions (SY_NWS: 0=none, 1=2-point, 2=continuous; SY_EGFE bitmask: Bit0=HFM, Bit1=MAP post-throttle, Bit2=boost sensor pre-throttle, Bit3=ambient pressure sensor; SY_ZNDAUS: 1=single coil, 2=wasted spark) alongside the CD* diagnostic enable flags used across ME7.5 (CDKAT, CDHSH, CDHSHE, CDLASH, CDLATV, CDLDP, CDSLS, CDTES, CDNWS, CDAGR, CDATR, CDATS).",
+      "key_maps_and_constants": [
+        "CDKAT",
+        "CDHSH",
+        "CDHSHE",
+        "CDLASH",
+        "CDLATV",
+        "CDLDP",
+        "CDSLS",
+        "CDTES",
+        "CDNWS",
+        "CDAGR",
+        "CDATR",
+        "CDATS",
+        "CDEGFE",
+        "CDEHFM",
+        "ESKONF"
+      ],
+      "key_variables": ["SY_NWS", "SY_EGFE", "SY_LLR", "SY_ZNDAUS"],
+      "safety_notes": "Never blindly zero CD* diagnostic flags for safety-critical sensors (MAF, knock, boost, coolant). Emission-hardware deletes must be verified for road/inspection compliance."
+    },
+    {
+      "code": "DHLSHK",
+      "version": "4.50",
+      "pdf_pages": [502, 503, 504, 505, 506],
+      "category": "Emissions / Rear O2 Heater",
+      "title_en": "Post-Catalyst O2 Sensor Heater & Output Stage Diagnostics (DHLSHK / DHLSHKE)",
+      "summary_en": "Checks rear lambda sensor heater health indirectly via Nernst-cell internal resistance (rinh_w) within exhaust temperature window TADHMN..TADHMX (DHLSHK), and checks the CJ400/CJ920 heater output stage for short to B+, short to ground, or open circuit (DHLSHKE). Faults debounce over 2 driving cycles before illuminating the MIL.",
+      "key_maps_and_constants": [
+        "CDHSH",
+        "CDHSHE",
+        "CDTHSHE",
+        "CLAHSH",
+        "CLAHSH2",
+        "CLAHSHE"
+      ],
+      "key_variables": ["rinh_w", "rinsh_w", "E_hsh", "E_hshe"],
+      "safety_notes": "Disabling rear O2 diagnostics without understanding hardware state hides genuine wiring shorts; keep front (pre-cat) O2 diagnostics intact."
+    },
+    {
+      "code": "DHFM",
+      "version": "57.x",
+      "pdf_pages": [267, 268, 269, 270, 271, 272],
+      "category": "MAF / Diagnostics",
+      "title_en": "MAF Sensor Plausibility & Flow Limit Diagnostics",
+      "summary_en": "Monitors measured HFM airflow (after subtracting MLOFS) against upper and lower RPM/throttle-plausible limits (KFMLDMX and KFMLDMN). Exceeding limits past debounce timers triggers MAF error flags (B_mxlm / E_lm) and error class CLALM.",
+      "key_maps_and_constants": [
+        "KFMLDMN",
+        "KFMLDMX",
+        "CLALM",
+        "MLOFS"
+      ],
+      "key_variables": ["mlhfmm", "mlhfmf", "B_mxlm", "E_lm"],
+      "safety_notes": "When upgrading turbo/airflow or rescaling MLHFM, KFMLDMX may need upward adjustment to prevent false MAF plausibility faults at high boost/flow; avoid raising it so far that real intake leaks or disconnected sensors go undetected."
+    },
+    {
+      "code": "GGDSAS",
+      "version": "4.80",
+      "pdf_pages": [341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352],
+      "category": "Sensors / Pressure",
+      "title_en": "Boost / Ambient Pressure Sensor Linearization & Offset",
+      "summary_en": "Linearizes pressure sensor voltages (ambient pu, pre-throttle boost pvdk, post-throttle ps) using sensor slope and offset constants (e.g. DSLOFS for boost sensor offset, DSUOFS/DSUGRAD for ambient) according to the SY_EGFE bitmask.",
+      "key_maps_and_constants": [
+        "DSLOFS",
+        "CLADSL",
+        "CLADSU",
+        "CLADSVLU"
+      ],
+      "key_variables": ["pu", "pvdkds", "fho", "SY_EGFE"],
+      "safety_notes": "Installing a higher-range MAP sensor (e.g. 3 bar / 4 bar) requires updating linearization slope and offset (DSLOFS); incorrect scaling breaks boost control, load checks, and overboost protection."
+    },
+    {
+      "code": "KRKE",
+      "version": "16.30",
+      "pdf_pages": [523, 524, 525, 526, 527, 528, 529, 530, 531, 532, 533],
+      "category": "Knock Control",
+      "title_en": "Knock Sensor Detection & Sensitivity Factor Maps",
+      "summary_en": "Manages knock-sensor signal evaluation, background noise reference, and cylinder-specific sensitivity/evaluation factors (KFKEF1–KFKEF4) used by the knock-control loop.",
+      "key_maps_and_constants": [
+        "KFKEF1",
+        "KFKEF2",
+        "KFKEF3",
+        "KFKEF4"
+      ],
+      "key_variables": ["wkrma"],
+      "safety_notes": "Do not desensitize knock evaluation maps (KFKEF*) without proper engine dyno/acoustic validation — false suppression removes protection against destructive detonation."
+    }
+  ]
+}
+

@@ -1,0 +1,82 @@
+/* CSV Log Viewer & Map Trace overlay */
+table.map td.trace-hit {
+  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.55);
+}
+table.map td.trace-hit.mod {
+  box-shadow: inset 0 0 0 1px var(--mod-border), inset 0 -2px 0 0 rgba(16, 185, 129, 0.9);
+}
+table.map td .trace-badge {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 700;
+  color: #10b981;
+  pointer-events: none;
+  opacity: 0.9;
+}
+[data-theme="light"] table.map td .trace-badge {
+  color: #047857;
+}
+
+.log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.log-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.log-controls label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.log-controls select {
+  width: 100%;
+  margin-top: 4px;
+}
+.log-chart-wrap {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px;
+  margin-bottom: 10px;
+}
+.log-chart-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 220px;
+}
+.log-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.log-stat-pill {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-variant-numeric: tabular-nums;
+}
+.log-stat-pill b {
+  color: var(--text);
+}
+.log-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+

@@ -1,0 +1,339 @@
+function proposal(p) {
+  const box = $('prop');
+  box.replaceChildren(el('h4', tr('prop_title')), el('p', p.notes));
+  const picks = p.rows.map(x => {
+    const row = el('label', undefined, 'prop-row');
+    const i = el('input');
+    i.type = 'checkbox';
+    i.checked = true;
+    const txt = el('span', `${x.title} [${x.row},${x.col}]: ${x.current} → ${x.value} (${tr('prop_asked')} ${x.requested}). ${x.reason}`);
+    row.append(i, txt);
+    box.append(row);
+    return [i, x];
+  });
+  const go = async all => {
+    const rows = picks.filter(([i]) => all || i.checked).map(a => a[1]);
+    if (!rows.length) return;
+    const s = await api('apply', {
+      rev: p.rev,
+      changes: rows.map(x => ({ table_id: x.table_id, cells: [{ row: x.row, col: x.col, value: x.requested }] }))
+    });
+    box.replaceChildren();
+    await refresh(s);
+    toast(tr('prop_applied_toast', { count: rows.length }));
+  };
+  const acts = el('div', undefined, 'prop-actions');
+  const bAll = el('button', tr('prop_apply_all'), 'primary'); bAll.onclick = () => go(true);
+  const bSel = el('button', tr('prop_apply_sel')); bSel.onclick = () => go(false);
+  const bRej = el('button', tr('prop_reject'), 'danger'); bRej.onclick = () => box.replaceChildren();
+  acts.append(bAll, bSel, bRej);
+  box.append(acts);
+}
+
+// Markdown renderer
+function md(src) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = s => s.split(/(`[^`]+`)/).map((p, i) =>
+    i % 2 ? '<code>' + p.slice(1, -1) + '</code>' : p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(?!\s)([^*]+?)\*/g, '<i>$1</i>')
+  ).join('');
+  let out = '', lst = '', code = null, rows = [];
+  const close = () => {
+    if (lst) { out += `</${lst}>`; lst = ''; }
+    if (rows.length) {
+      out += '<table>' + rows.map(r => '<tr>' + r.map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</table>';
+      rows = [];
+    }
+  };
+  for (const line of esc(src).split('\n')) {
+    let m;
+    if (line.trim().startsWith('```')) {
+      if (code === null) { close(); code = []; }
+      else { out += '<pre>' + code.join('\n') + '</pre>'; code = null; }
+      continue;
+    }
+    if (code !== null) { code.push(line); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (lst) close();
+      const c = line.trim().slice(1, -1).split('|').map(x => x.trim());
+      if (!c.every(x => /^:?-+:?$/.test(x))) rows.push(c);
+      continue;
+    }
+    if (m = line.match(/^\s*(?:([*+-])|\d+[.)])\s+(.*)/)) {
+      const kind = m[1] ? 'ul' : 'ol';
+      if (lst !== kind) { close(); lst = kind; const n = parseInt(line.trim()); out += kind === 'ol' ? `<ol start=${n}>` : '<ul>'; }
+      out += '<li>' + inline(m[2]) + '</li>';
+      continue;
+    }
+    close();
+    if (m = line.match(/^#{1,6}\s+(.*)/)) out += '<p><b>' + inline(m[1]) + '</b></p>';
+    else if (line.trim()) out += '<p>' + inline(line) + '</p>';
+  }
+  close();
+  if (code !== null) out += '<pre>' + code.join('\n') + '</pre>';
+  return out;
+}
+
+const down = () => $('scroll').scrollTop = $('scroll').scrollHeight;
+function say(cls, text) {
+  const d = el('div', undefined, cls);
+  if (cls === 'ai') d.innerHTML = md(text);
+  else d.textContent = text;
+  $('log').append(d);
+  down();
+  return d;
+}
+
+$('msg').onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!ctl) $('send').click(); }
+  else if (e.key === 'Escape' && ctl) $('send').click();
+};
+let ctl = null, rid = '';
+
+let chatsList = [], curChatId = null, chatEntries = [];
+function renderChatsSelect() {
+  const selEl = $('chatsel');
+  if (!selEl) return;
+  const opts = [{ id: '', label: tr('chat_new_opt') }];
+  for (const c of chatsList) {
+    const tag = c.car || c.bin ? ` · ${c.car || c.bin}` : '';
+    opts.push({ id: c.id, label: c.title + tag });
+  }
+  selEl.replaceChildren(...opts.map(o => {
+    const opt = el('option', o.label);
+    opt.value = o.id;
+    return opt;
+  }));
+  selEl.value = curChatId || '';
+  $('chat_del').hidden = !curChatId;
+}
+
+function formatDuration(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+  if (m > 0) return `${m}m ${String(s).padStart(2, '0')}s`;
+  return `${s}s`;
+}
+
+function renderChatLog() {
+  $('log').replaceChildren();
+  $('prop').replaceChildren();
+  for (const entry of chatEntries) {
+    if (entry.role === 'user') {
+      say('me', entry.content);
+    } else {
+      const d = el('div', undefined, 'ai');
+      if (entry.think) {
+        const box = el('details', undefined, 'think');
+        const label = entry.thinkMs ? `Thought for ${formatDuration(entry.thinkMs)}` : 'Thinking';
+        const head = el('summary', label);
+        const thought = el('div');
+        thought.innerHTML = md(entry.think);
+        box.append(head, thought);
+        d.append(box);
+      }
+      const out = el('div');
+      out.innerHTML = md(entry.content || '');
+      d.append(out);
+      $('log').append(d);
+    }
+  }
+  down();
+}
+
+function openChat(id) {
+  const found = id ? chatsList.find(c => c.id === id) : null;
+  if (found) {
+    curChatId = found.id;
+    chatEntries = (found.messages || []).map(m => ({ role: m.role, content: m.content || '', think: m.think || '', thinkMs: m.thinkMs || 0 }));
+    msgs = chatEntries.map(m => ({ role: m.role, content: m.content }));
+    try { localStorage.setItem('lastchat', curChatId); } catch {}
+  } else {
+    curChatId = null;
+    chatEntries = [];
+    msgs = [];
+    try { localStorage.removeItem('lastchat'); } catch {}
+  }
+  renderChatsSelect();
+  renderChatLog();
+}
+
+async function saveCurrentChat() {
+  if (!chatEntries.length) return false;
+  const isNew = !curChatId;
+  if (isNew) curChatId = 'c_' + Date.now();
+  const existing = chatsList.find(c => c.id === curChatId);
+  const firstUser = chatEntries.find(e => e.role === 'user')?.content || 'Chat';
+  const title = existing?.title || firstUser.replace(/\s+/g, ' ').trim().slice(0, 48);
+  const carName = cars.list[cars.active]?.name || existing?.car || '';
+  const payload = {
+    id: curChatId,
+    title,
+    updated: Date.now(),
+    bin: S.name || existing?.bin || '',
+    car: carName,
+    messages: chatEntries
+  };
+  try {
+    chatsList = await api('chats/save', payload);
+    localStorage.setItem('lastchat', curChatId);
+    renderChatsSelect();
+    return isNew;
+  } catch (e) { console.error(e); return false; }
+}
+
+async function autoTitleChat(cid, userText, aiText) {
+  if (!cid || !cfg().model) return;
+  try {
+    const r = await fetch('/api/chats/title', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App': '1' },
+      body: JSON.stringify({ id: cid, config: cfg(), user: userText, assistant: aiText })
+    });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j.title && Array.isArray(j.chats)) {
+      chatsList = j.chats;
+      renderChatsSelect();
+    }
+  } catch {}
+}
+
+async function loadChats() {
+  try {
+    chatsList = await api('chats');
+    const last = localStorage.getItem('lastchat') || '';
+    if (last && chatsList.some(c => c.id === last)) openChat(last);
+    else renderChatsSelect();
+  } catch (e) { console.error(e); }
+}
+
+$('chatsel').onchange = () => { openChat($('chatsel').value); };
+$('chat_new').onclick = () => { openChat(null); $('msg').focus(); };
+$('chat_del').onclick = async () => {
+  if (!curChatId) return;
+  if (!confirm(tr('chat_delete_confirm'))) return;
+  try {
+    chatsList = await api('chats/delete', { id: curChatId });
+    openChat(null);
+    toast(tr('chat_deleted_toast'));
+  } catch (e) { console.error(e); }
+};
+
+// Chat send/stream
+$('send').onclick = async () => {
+  if (ctl) {
+    fetch('/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App': '1' }, body: JSON.stringify({ rid }) });
+    return ctl.abort();
+  }
+  const text = $('msg').value.trim();
+  if (!text) return;
+  if (!cfg().model) return $('gear').click();
+
+  ctl = new AbortController();
+  rid = String(Math.random());
+  $('send').textContent = tr('stop_btn');
+  $('send').classList.replace('primary', 'danger');
+
+  const next = [...msgs, { role: 'user', content: text }];
+  chatEntries.push({ role: 'user', content: text, think: '' });
+  say('me', text);
+  $('msg').value = '';
+  const wait = say('ai', '');
+  let think = '', answer = '', proposed = null, done = false, queued = false, lastThink = '', lastShown = '';
+  const thinkStart = Date.now();
+  let thinkMs = 0, thinkDone = false;
+  const box = el('details', undefined, 'think'), head = el('summary'), thought = el('div'), out = el('div');
+  const spinHead = el('span', undefined, 'spinner'); spinHead.setAttribute('aria-hidden', 'true');
+  const headTxt = el('span', 'Thinking (0s)');
+  head.append(spinHead, headTxt);
+  box.append(head, thought); box.hidden = true;
+  const spinOut = el('span', undefined, 'spinner lg'); spinOut.setAttribute('aria-hidden', 'true');
+  const outBody = el('div');
+  out.append(spinOut, outBody);
+  wait.replaceChildren(box, out);
+
+  const stopTimer = () => {
+    if (thinkDone) return;
+    thinkDone = true;
+    thinkMs = Date.now() - thinkStart;
+    clearInterval(timerId);
+    headTxt.textContent = `Thought for ${formatDuration(thinkMs)}`;
+  };
+  const timerId = setInterval(() => {
+    if (!thinkDone) headTxt.textContent = `Thinking (${formatDuration(Date.now() - thinkStart)})`;
+  }, 1000);
+
+  const paint = () => {
+    queued = false;
+    const sc = $('scroll'), stick = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 60;
+    let inline = '';
+    const shown = answer.replace(/<think>([\s\S]*?)(<\/think>|$)/g, (_, x) => { inline += x; return ''; });
+    const all = think + inline;
+    box.hidden = !all;
+    if (all !== lastThink) { thought.innerHTML = md(all); lastThink = all; }
+    const stillSpinning = !done && !shown.trim();
+    if (!stillSpinning) stopTimer();
+    spinHead.hidden = !stillSpinning;
+    spinOut.hidden = !stillSpinning || !!all;
+    if (shown !== lastShown) { outBody.innerHTML = md(shown); lastShown = shown; }
+    if (stick) down();
+  };
+
+  const on = e => {
+    if (e.t === 'think') think += e.d;
+    else if (e.t === 'text') answer += e.d;
+    else if (e.t === 'tool') { think += `\n[${e.d}]\n`; if (answer && !answer.endsWith('\n')) answer += '\n\n'; }
+    else if (e.t === 'error') throw Error(e.d);
+    else if (e.t === 'done') { done = true; proposed = e.proposal; }
+    if (!queued) { queued = true; requestAnimationFrame(paint); }
+  };
+
+  try {
+    const f = typeof logFileRef !== 'undefined' ? logFileRef : null;
+    const r = await fetch('/api/chat', {
+      signal: ctl.signal,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App': '1' },
+      body: JSON.stringify({ rid, messages: next, active: T && T.id, car: carText(), log: f ? await f.text() : '', config: cfg() })
+    });
+    if (!r.ok) throw Error((await r.json().catch(() => ({}))).detail || r.statusText);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done: end } = await reader.read();
+      if (end) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop();
+      for (const l of lines) if (l) on(JSON.parse(l));
+    }
+    if (!done) throw Error(tr('stream_interrupted'));
+    paint();
+    const cleanAnswer = answer.replace(/<think>[\s\S]*?<\/think>/g, '');
+    let inlineThink = '';
+    answer.replace(/<think>([\s\S]*?)(<\/think>|$)/g, (_, x) => { inlineThink += x; return ''; });
+    const fullThink = think + inlineThink;
+    msgs = [...next, { role: 'assistant', content: cleanAnswer }];
+    chatEntries.push({ role: 'assistant', content: cleanAnswer, think: fullThink, thinkMs });
+    const wasNew = await saveCurrentChat();
+    if (wasNew && curChatId) autoTitleChat(curChatId, text, cleanAnswer);
+    if (proposed) { proposal(proposed); down(); }
+  } catch (e) {
+    done = true; paint();
+    spinHead.hidden = true;
+    spinOut.hidden = true;
+    chatEntries.pop(); // don't persist failed/aborted user turn
+    wait.append(el('p', e.name === 'AbortError' ? tr('stopped_msg') : e.message));
+    if (!$('msg').value) $('msg').value = text;
+    down();
+  } finally {
+    stopTimer();
+    ctl = null;
+    $('send').textContent = tr('send_btn');
+    $('send').classList.replace('danger', 'primary');
+    $('msg').focus();
+  }
+};
