@@ -48,8 +48,21 @@ function list() {
     }
   }
 
+  let entries = Array.from(groups.entries());
+  if (mode === 'cat' && S.cat_order && S.cat_order.length) {
+    const order = new Map(S.cat_order.map((c, i) => [c, i]));
+    const uncat = tr('no_category');
+    entries.sort(([a], [b]) => {
+      if (a === uncat && b !== uncat) return 1;
+      if (b === uncat && a !== uncat) return -1;
+      const ia = order.has(a) ? order.get(a) : Infinity;
+      const ib = order.has(b) ? order.get(b) : Infinity;
+      return ia - ib;
+    });
+  }
+
   const nodes = [];
-  for (const [gname, items] of groups) {
+  for (const [gname, items] of entries) {
     const det = el('details', undefined, 'grp-folder');
     const forceOpen = !!(q || only);
     det.open = forceOpen || openFolders.has(mode + ':' + gname);
