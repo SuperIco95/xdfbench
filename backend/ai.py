@@ -34,7 +34,7 @@ _CHANGE = {
 }
 
 TOOLS = [
-    _fn("search_tables", "Search tables by title/description", {"query": _STR}),
+    _fn("search_tables", "Search tables by title, description, or XDF category", {"query": _STR}),
     _fn("get_table", "Get one table with axes, allowed [min, max, step] range, and original/current values", {"table_id": _STR}),
     _fn("get_changed_tables", "List modified tables", {}),
     _fn("get_differences", "List tables that differ between the loaded file (file 1) and the comparison file (file 2)", {}),
