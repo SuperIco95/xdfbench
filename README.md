@@ -4,7 +4,7 @@
 
 A lightweight local web app for viewing, comparing, editing, and AI-assisted reviewing of ECU calibration `.bin` files defined by TunerPro `.xdf` files.
 
-Built with **FastAPI** and a modular **vanilla HTML/CSS/JS** frontend — no build step required.
+Built with **FastAPI** and a modular **vanilla HTML/CSS/JS** frontend - no build step required.
 
 **This software is open source, ad-free and FREE for anyone!**
 
@@ -36,9 +36,9 @@ chmod +x run.sh
 Both scripts create `.venv/`, install `requirements.txt`, start the interactive launcher (`server.py`) at **`http://127.0.0.1:8765`**, and open it in your browser on first start.
 
 In the terminal you can type:
-- `r` — restart the server
-- `o` — open the URL in your browser
-- `q` — stop the server
+- `r` - restart the server
+- `o` - open the URL in your browser
+- `q` - stop the server
 
 You can also restart from the web UI via **Settings → Restart server**.
 
@@ -97,7 +97,7 @@ python -m venv .venv
   - The AI catalog automatically includes each table's allowed `min..max` range (or `RO:<reason>` for read-only tables), and the backend strictly rejects out-of-range values or invalid 0-based `row`/`col` indices with explicit error bounds so the model can self-correct.
   - AI **cannot** modify bytes directly - proposed edits appear for manual approval (**Apply all**, **Apply selected**, or **Reject**).
   - Supports streaming responses, collapsible rendered Markdown **Thinking** block with animated spinner, **Stop** button (`Esc`), **Car Profiles** (`localStorage`), and attaching `.csv` logs (truncated to 20 KB) - all tucked into a collapsible **Settings ▾** dropdown above the chat.
-  - **Context mode (`Full` / `Lite`)**: Switch in **Settings** between sending the full table catalog (**Full**) or omitting it to save prompt tokens (**Lite** — lets the AI discover tables via `search_tables` with short queries, useful for small local models or large definitions).
+  - **Context mode (`Full` / `Lite`)**: Switch in **Settings** between sending the full table catalog (**Full**) or omitting it to save prompt tokens (**Lite** - lets the AI discover tables via `search_tables` with short queries, useful for small local models or large definitions).
   - **Persistent chat history**: Conversations (including context, Thinking blocks, and auto-generated titles) are saved to `sessions/chats.json` across browser refreshes and server restarts, with dropdown switching, new chat (`+`), and delete (`✕`).
   - Editable **System Prompt** stored in `system_prompt.txt` and editable live inside **Settings**.
 
