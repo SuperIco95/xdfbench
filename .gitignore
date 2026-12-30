@@ -6,6 +6,8 @@ __pycache__/
 # Local session & calibration files (never commit ECU dumps)
 sessions/
 docs/
+old/
+TODO.txt
 *.bin
 *.xdf
 
