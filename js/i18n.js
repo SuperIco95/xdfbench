@@ -15,6 +15,7 @@ function applyI18n() {
   $('xf').onchange(); $('bf').onchange(); $('xf2').onchange(); $('bf2').onchange();
   if (typeof syncLogUI === 'function') syncLogUI(logFileRef);
   who(); showCars(); updateChangesBtn(); renderChatsSelect(); renderDocsSummary();
+  if (typeof renderCtxBar === 'function') renderCtxBar();
 }
 async function loadLang(code) {
   L = await api('lang/' + encodeURIComponent(code));

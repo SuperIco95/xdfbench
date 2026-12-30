@@ -4,7 +4,7 @@
 
 A lightweight local web app for viewing, comparing, editing, and AI-assisted reviewing of ECU calibration `.bin` files defined by TunerPro `.xdf` files.
 
-Built with **FastAPI** and a modular **vanilla HTML/CSS/JS** frontend - no build step required.
+Built with **FastAPI** and a modular **vanilla HTML/CSS/JS** frontend — no build step required.
 
 **This software is open source, ad-free and FREE for anyone!**
 
@@ -36,9 +36,9 @@ chmod +x run.sh
 Both scripts create `.venv/`, install `requirements.txt`, start the interactive launcher (`server.py`) at **`http://127.0.0.1:8765`**, and open it in your browser on first start.
 
 In the terminal you can type:
-- `r` - restart the server
-- `o` - open the URL in your browser
-- `q` - stop the server
+- `r` — restart the server
+- `o` — open the URL in your browser
+- `q` — stop the server
 
 You can also restart from the web UI via **Settings → Restart server**.
 
@@ -97,7 +97,7 @@ python -m venv .venv
   - The AI catalog automatically includes each table's allowed `min..max` range (or `RO:<reason>` for read-only tables), and the backend strictly rejects out-of-range values or invalid 0-based `row`/`col` indices with explicit error bounds so the model can self-correct.
   - AI **cannot** modify bytes directly - proposed edits appear for manual approval (**Apply all**, **Apply selected**, or **Reject**).
   - Supports streaming responses, collapsible rendered Markdown **Thinking** block with animated spinner, **Stop** button (`Esc`), **Car Profiles** (`localStorage`), and attaching `.csv` logs (truncated to 20 KB) - all tucked into a collapsible **Settings ▾** dropdown above the chat.
-  - **Context mode (`Full` / `Lite`)**: Switch in **Settings** between sending the full table catalog (**Full**) or omitting it to save prompt tokens (**Lite** - lets the AI discover tables via `search_tables` with short queries, useful for small local models or large definitions).
+  - **Context mode (`Full` / `Lite`)**: Switch in **Settings** between sending the full table catalog (**Full**) or omitting it to save prompt tokens (**Lite** — lets the AI discover tables via `search_tables` with short queries, useful for small local models or large definitions).
   - **Persistent chat history**: Conversations (including context, Thinking blocks, and auto-generated titles) are saved to `sessions/chats.json` across browser refreshes and server restarts, with dropdown switching, new chat (`+`), and delete (`✕`).
   - Editable **System Prompt** stored in `system_prompt.txt` and editable live inside **Settings**.
 
@@ -105,7 +105,7 @@ python -m venv .venv
 
 ## Usage
 
-1. **Load files**: Choose your `.xdf` and `.bin` in the top bar (loads automatically once both are selected, or click **Load**).
+1. **Load files**: Choose your `.xdf` and `.bin` in the top bar (loads automatically once both are selected, or click **Load**). Once loaded, click the `.bin` filename pill (`▾`) to swap in another `.bin` (keeping the current `.xdf`) or another `.xdf` (keeping the current `.bin` and its edits).
 2. **Browse & edit**:
    - Use the left sidebar to search, filter, or switch between **Parameter Category**, **Parameter Type**, and flat list.
    - Drag-select or `Shift`-select cells, use `+`, `-`, `*`, `=` with a value in the toolbar, or double-click a cell to edit inline.
@@ -160,11 +160,8 @@ Edit `system_prompt.txt` directly or inside **Settings → System prompt (system
 
 ## Roadmap
 
-- Support for **MegaSquirt**
-- A2L compatibility
-- WinOLS CSV Map Export compatibility
-- ME7.x Checksum correction during export
-- Requested features from you?
+- Support for **MegaSquirt** is planned in the future.
+
 ---
 
 ## Project Structure

@@ -122,6 +122,56 @@ def ai_complete_once(cfg, messages, max_tokens=48):
     return str(j["choices"][0]["message"].get("content") or "").strip()
 
 
+_LIMIT_CACHE = {}  # (url, model) -> (ts, limit_or_None)
+
+
+def fetch_model_limit(cfg):
+    """Best-effort dynamic context limit lookup (LM Studio /api/v0/models, OpenRouter/vLLM /models)."""
+    import time
+    base = str(cfg.get("url") or "").strip().rstrip("/")
+    model = str(cfg.get("model") or "").strip()
+    if not base or not model:
+        return None
+    key = (base, model)
+    now = time.time()
+    cached = _LIMIT_CACHE.get(key)
+    if cached and now - cached[0] < 15:
+        return cached[1]
+    limit = None
+    if cfg.get("provider") == "lm" or (base.endswith("/v1") and ("127.0.0.1" in base or "localhost" in base)):
+        root = base[:-3] if base.endswith("/v1") else base
+        try:
+            req = urllib.request.Request(root + "/api/v0/models", headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=2) as r:
+                for m in json.load(r).get("data") or []:
+                    if m.get("id") == model:
+                        lim = m.get("loaded_context_length") or m.get("max_context_length")
+                        if lim:
+                            limit = int(lim)
+                        break
+        except Exception:
+            pass
+    if limit is None and not is_anthropic(cfg):
+        try:
+            with ai_open(cfg, "/models") as r:
+                for m in json.load(r).get("data") or []:
+                    if m.get("id") == model:
+                        lim = (
+                            m.get("loaded_context_length")
+                            or m.get("context_length")
+                            or m.get("max_model_len")
+                            or m.get("max_context_length")
+                            or (m.get("top_provider") or {}).get("context_length")
+                        )
+                        if lim:
+                            limit = int(lim)
+                        break
+        except Exception:
+            pass
+    _LIMIT_CACHE[key] = (now, limit)
+    return limit
+
+
 def cut_connection(r):
     try:
         r.fp.raw._sock.shutdown(socket.SHUT_RDWR)
@@ -189,6 +239,9 @@ def anthropic_stream(cfg, body, job):
     calls = {}
     blocks = {}
     done = False
+    stop_reason = None
+    in_tok = 0
+    out_tok = 0
     payload = to_anthropic_payload(body)
     with ai_open(cfg, "/messages", payload) as r:
         job["r"] = r
@@ -206,6 +259,19 @@ def anthropic_stream(cfg, body, job):
             if et == "error":
                 err = j.get("error") or {}
                 raise ValueError(f"AI error: {err.get('message') or err}")
+            elif et == "message_start":
+                u = (j.get("message") or {}).get("usage") or {}
+                if u.get("input_tokens"):
+                    in_tok = int(u["input_tokens"])
+            elif et == "message_delta":
+                d = j.get("delta") or {}
+                if d.get("stop_reason"):
+                    stop_reason = d["stop_reason"]
+                u = j.get("usage") or {}
+                if u.get("output_tokens"):
+                    out_tok = int(u["output_tokens"])
+                if in_tok or out_tok:
+                    yield "usage", {"used": in_tok + out_tok, "exact": True}
             elif et == "content_block_start":
                 idx = j.get("index", 0)
                 cb = j.get("content_block") or {}
@@ -240,6 +306,10 @@ def anthropic_stream(cfg, body, job):
             {**calls[k], "function": {**calls[k]["function"], "arguments": calls[k]["function"]["arguments"] or "{}"}}
             for k in sorted(calls)
         ]
+    if stop_reason == "max_tokens":
+        yield "finish", "length"
+    elif stop_reason:
+        yield "finish", stop_reason
     yield "message", m
 
 
@@ -251,14 +321,33 @@ def ai_stream(cfg, body, job):
     text = ""
     calls = {}
     done = False
-    with ai_open(cfg, "/chat/completions", {**body, "stream": True}) as r:
+    finish_reason = None
+    stream_body = {**body, "stream": True}
+    if "stream_options" not in stream_body:
+        stream_body["stream_options"] = {"include_usage": True}
+    try:
+        conn_ctx = ai_open(cfg, "/chat/completions", stream_body)
+    except ValueError as e:
+        if "stream_options" in str(e) and "400" in str(e):
+            conn_ctx = ai_open(cfg, "/chat/completions", {**body, "stream": True})
+        else:
+            raise
+    with conn_ctx as r:
         job["r"] = r
         if job["stop"]:
             return
         if "json" in r.headers.get("Content-Type", ""):  # server ignored stream=True
-            m = json.load(r)["choices"][0]["message"]
+            rj = json.load(r)
+            u = rj.get("usage") or {}
+            total = u.get("total_tokens") or (int(u.get("prompt_tokens") or 0) + int(u.get("completion_tokens") or 0))
+            if total:
+                yield "usage", {"used": int(total), "exact": True}
+            ch0 = rj["choices"][0]
+            m = ch0["message"]
             if m.get("content"):
                 yield "text", m["content"]
+            if ch0.get("finish_reason"):
+                yield "finish", ch0["finish_reason"]
             yield "message", m
             return
         for line in r:
@@ -272,11 +361,18 @@ def ai_stream(cfg, body, job):
             j = json.loads(data)
             if j.get("error"):
                 raise ValueError(f"AI error: {j['error']}")
+            u = j.get("usage") or {}
+            if u:
+                total = u.get("total_tokens") or (int(u.get("prompt_tokens") or 0) + int(u.get("completion_tokens") or 0))
+                if total:
+                    yield "usage", {"used": int(total), "exact": True}
             if not j.get("choices"):
                 continue
             ch = j["choices"][0]
             d = ch.get("delta") or {}
-            done = done or bool(ch.get("finish_reason"))
+            if ch.get("finish_reason"):
+                finish_reason = ch["finish_reason"]
+                done = True
             think = d.get("reasoning_content") or d.get("reasoning")
             if think:
                 yield "think", think
@@ -299,5 +395,7 @@ def ai_stream(cfg, body, job):
     m = {"role": "assistant", "content": text}
     if calls:
         m["tool_calls"] = [calls[k] for k in sorted(calls)]
+    if finish_reason:
+        yield "finish", finish_reason
     yield "message", m
 

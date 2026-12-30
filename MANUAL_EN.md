@@ -52,6 +52,7 @@ The interface has 4 main areas:
 - **Your original files are never modified.** XDF Bench works on a copy stored inside the `sessions/` folder.
 - Refreshing your browser (while the server is still running) restores your open table, active tab, expanded folders, and filters.
 - Restarting the server starts cleanly with no files loaded.
+- Once files are loaded, click the `.bin` file name (`▾`) in the top bar to open a dropdown and **upload another `.bin`** (keeps the current `.xdf`; asks for confirmation if there are unexported changes) or **upload another `.xdf`** (keeps the current `.bin` and its edits).
 - Click the **✕** next to the file name to close the loaded file (unexported changes will be lost).
 
 ### 2. Browsing, Searching & Filtering (Left Sidebar)

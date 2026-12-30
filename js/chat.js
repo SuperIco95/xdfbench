@@ -158,7 +158,68 @@ function openChat(id) {
   }
   renderChatsSelect();
   renderChatLog();
+  lastCtx = { ...lastCtx, used: null };
+  refreshCtxEstimate();
 }
+
+let lastCtx = { used: null, limit: null, input: 0 };
+const fmtTok = n => n >= 1000 ? (n >= 100000 ? Math.round(n / 1000) + 'k' : (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k') : String(n);
+function renderCtxBar() {
+  const bar = $('ctx_bar');
+  if (!bar) return;
+  const hasUsed = lastCtx.used !== null && lastCtx.used !== undefined;
+  const used = hasUsed ? Math.max(0, lastCtx.used) : 0;
+  const limit = lastCtx.limit ? Math.max(1, parseInt(lastCtx.limit, 10)) : 0;
+  const fill = $('ctx_fill');
+  const track = fill.parentElement;
+  if (limit > 0) {
+    if (hasUsed) {
+      const left = Math.max(0, limit - used);
+      const pct = Math.min(100, Math.round((used / limit) * 100));
+      $('ctx_txt').textContent = tr('ctx_used', { used: fmtTok(used), limit: fmtTok(limit), pct });
+      $('ctx_left').textContent = tr('ctx_left', { left: fmtTok(left) });
+      fill.style.width = pct + '%';
+      fill.classList.toggle('warn', pct >= 75 && pct < 90);
+      fill.classList.toggle('crit', pct >= 90);
+    } else {
+      $('ctx_txt').textContent = tr('ctx_wait', { limit: fmtTok(limit) });
+      $('ctx_left').textContent = '';
+      fill.style.width = '0%';
+      fill.classList.remove('warn', 'crit');
+    }
+    if (track) track.hidden = false;
+  } else {
+    $('ctx_txt').textContent = hasUsed ? tr('ctx_used_only', { used: fmtTok(used) }) : tr('ctx_wait_only');
+    $('ctx_left').textContent = '';
+    if (track) track.hidden = true;
+    fill.style.width = '0%';
+    fill.classList.remove('warn', 'crit');
+  }
+}
+let ctxTimer = null;
+async function refreshCtxEstimate() {
+  if (!$('ctx_bar')) return;
+  try {
+    const draft = $('msg').value.trim();
+    const previewMsgs = draft ? [...msgs, { role: 'user', content: draft }] : msgs;
+    const r = await fetch('/api/context', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-App': '1' },
+      body: JSON.stringify({ messages: previewMsgs, active: T && T.id, car: carText(), log: '', config: cfg() })
+    });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!ctl) {
+      lastCtx = { ...lastCtx, input: j.input || 0, limit: j.limit || null };
+      renderCtxBar();
+    }
+  } catch {}
+}
+$('msg').addEventListener('input', () => {
+  if (ctl) return;
+  clearTimeout(ctxTimer);
+  ctxTimer = setTimeout(refreshCtxEstimate, 350);
+});
 
 async function saveCurrentChat() {
   if (!chatEntries.length) return false;
@@ -286,6 +347,8 @@ $('send').onclick = async () => {
     if (e.t === 'think') think += e.d;
     else if (e.t === 'text') answer += e.d;
     else if (e.t === 'tool') { think += `\n[${e.d}]\n`; if (answer && !answer.endsWith('\n')) answer += '\n\n'; }
+    else if (e.t === 'usage') { lastCtx = { ...lastCtx, used: e.used ?? null }; renderCtxBar(); }
+    else if (e.t === 'input_est') { lastCtx = { ...lastCtx, input: e.tokens || 0 }; renderCtxBar(); }
     else if (e.t === 'error') throw Error(e.d);
     else if (e.t === 'done') { done = true; proposed = e.proposal; }
     if (!queued) { queued = true; requestAnimationFrame(paint); }

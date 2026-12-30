@@ -114,4 +114,4 @@ async function exportChangesReport() {
 $('changes_btn').onclick = openChangesDialog;
 $('chg_close').onclick = () => $('changesdlg').close();
 $('chg_report').onclick = exportChangesReport;
-$('chg_export').onclick = () => { $('changesdlg').close(); $('exp').click(); };
+$('chg_export').onclick = () => { $('changesdlg').close(); $('exp_bin').click(); };

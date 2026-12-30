@@ -1,0 +1,15 @@
+# Python / venv
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local session & calibration files (never commit ECU dumps)
+sessions/
+docs/
+*.bin
+*.xdf
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+

@@ -97,6 +97,7 @@ $('saveset').onclick = async () => {
   } else {
     who();
   }
+  if (typeof refreshCtxEstimate === 'function') refreshCtxEstimate();
   $('dlg').close();
   toast(tr('settings_saved_toast'));
 };

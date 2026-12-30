@@ -1,311 +1,380 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XDF Bench</title>
-<link rel="stylesheet" href="/css/base.css">
-<link rel="stylesheet" href="/css/layout.css">
-<link rel="stylesheet" href="/css/editor.css">
-<link rel="stylesheet" href="/css/chat.css">
-<link rel="stylesheet" href="/css/graph.css">
-<link rel="stylesheet" href="/css/dialogs.css">
-<link rel="stylesheet" href="/css/logs.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>XDF Bench</title>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <link rel="stylesheet" href="/css/editor.css">
+  <link rel="stylesheet" href="/css/chat.css">
+  <link rel="stylesheet" href="/css/graph.css">
+  <link rel="stylesheet" href="/css/dialogs.css">
+  <link rel="stylesheet" href="/css/logs.css">
 </head>
+
 <body>
 
-<header>
-  <div class="hdr-row">
-    <div class="brand"><span class="brand-dot"></span>XDF Bench</div>
-    <span class="sep"></span>
+  <header>
+    <div class="hdr-row">
+      <div class="brand"><span class="brand-dot"></span>XDF Bench</div>
+      <span class="sep"></span>
 
-    <label class="file-pick" id="xf_lbl"><input type="file" id="xf" accept=".xdf"><span data-i18n="pick_xdf"></span></label>
-    <label class="file-pick" id="bf_lbl"><input type="file" id="bf" accept=".bin"><span data-i18n="pick_bin"></span></label>
-    <button id="load" class="primary" data-i18n="load_btn"></button>
-    <div class="cmp-pill" id="main_pill" hidden>
-      <span id="mainname"></span>
-      <button id="unload" class="ghost" data-i18n-title="unload_title">✕</button>
-    </div>
-    <button id="exp" class="primary" disabled hidden data-i18n="export_btn"></button>
-
-    <button id="cmp_btn" data-i18n="compare_btn"></button>
-    <div class="cmp-pill" id="cmp_pill" hidden>
-      <span id="refname" style="cursor:pointer" data-i18n-title="compare_pill_title"></span>
-      <button id="uncmp" class="ghost" data-i18n-title="compare_clear_title">✕</button>
-    </div>
-    <button id="hm_btn" data-i18n="heatmap_btn" data-i18n-title="heatmap_title"></button>
-
-    <span class="sep" id="edit_sep" hidden></span>
-
-    <button id="undo" title="Ctrl+Z" data-i18n="undo_btn" hidden></button>
-    <button id="redo" title="Ctrl+Y" data-i18n="redo_btn" hidden></button>
-
-    <span class="sep" id="exp_sep" hidden></span>
-
-    <button id="changes_btn" hidden data-i18n-title="changes_btn_title"></button>
-    <button id="rep_btn" data-i18n="rep_view_btn" data-i18n-title="rep_view_title"></button>
-    <button id="log_btn" data-i18n="log_view_btn" data-i18n-title="log_view_title"></button>
-
-    <div class="spacer"></div>
-
-    <button id="donate_btn" data-i18n="donate_btn" data-i18n-title="donate_title"></button>
-    <button id="gear" data-i18n="settings_btn"></button>
-    <button id="chat_btn" data-i18n="chat_toggle_btn" data-i18n-title="chat_toggle_title"></button>
-    <button id="theme_btn" data-i18n-title="theme_title">☀/🌙</button>
-  </div>
-
-  <div id="warn">
-    <span><b data-i18n="warn_prefix"></b> <span id="warn_txt"></span></span>
-    <span class="file-meta" id="filemeta"></span>
-  </div>
-</header>
-
-<nav>
-  <div id="nav_grip" data-i18n-title="nav_grip_title"></div>
-  <div class="nav-top">
-    <div class="search-wrap">
-      <input id="q" data-i18n-placeholder="search_placeholder">
-      <button class="search-clear" id="q_clear" data-i18n-title="clear_title">✕</button>
-    </div>
-    <select id="groupby" data-i18n-title="groupby_title">
-      <option value="cat" data-i18n="groupby_cat"></option>
-      <option value="type" data-i18n="groupby_type"></option>
-      <option value="flat" data-i18n="groupby_flat"></option>
-    </select>
-    <div class="nav-filters">
-      <label><input type="checkbox" id="only"> <span data-i18n="filter_changed"></span></label>
-      <label id="onlydiff_lbl" hidden><input type="checkbox" id="onlydiff"> <span data-i18n="filter_diff"></span></label>
-    </div>
-    <div class="nav-count"><span id="tcount"></span><span id="mcount"></span></div>
-  </div>
-  <div id="list"></div>
-</nav>
-
-<main id="main">
-  <div class="empty-state">
-    <h2 data-i18n="empty_title"></h2>
-    <p data-i18n="empty_desc"></p>
-  </div>
-</main>
-
-<aside>
-  <div id="grip" data-i18n-title="nav_grip_title"></div>
-  <div id="top">
-    <details id="top_dd">
-      <summary data-i18n-title="ai_menu_title">
-        <span data-i18n="ai_menu_btn"></span>
-        <span class="top-chev" aria-hidden="true">▾</span>
-      </summary>
-      <div class="top-body">
-        <div class="top-row">
-          <div class="ai-pill" id="who"></div>
+      <label class="file-pick" id="xf_lbl"><input type="file" id="xf" accept=".xdf"><span
+          data-i18n="pick_xdf"></span></label>
+      <label class="file-pick" id="bf_lbl"><input type="file" id="bf" accept=".bin"><span
+          data-i18n="pick_bin"></span></label>
+      <button id="load" class="primary" data-i18n="load_btn"></button>
+      <div class="cmp-pill" id="main_pill" hidden>
+        <button id="main_menu_btn" type="button" class="ghost pill-trigger" data-i18n-title="main_pill_title">
+          <span id="mainname"></span><span class="pill-chev" aria-hidden="true">▾</span>
+        </button>
+        <button id="unload" class="ghost" data-i18n-title="unload_title">✕</button>
+        <div class="exp-menu" id="main_menu" hidden>
+          <button id="swap_bin" type="button" data-i18n="swap_bin_opt"></button>
+          <button id="swap_xdf" type="button" data-i18n="swap_xdf_opt"></button>
         </div>
-        <div class="top-row">
-          <select id="chatsel" data-i18n-title="chat_select_title"></select>
-          <button id="chat_new" type="button" data-i18n-title="chat_new_title">+</button>
-          <button id="chat_del" type="button" class="danger" data-i18n-title="chat_del_title" hidden>✕</button>
-        </div>
-        <div class="top-row">
-          <select id="carsel"></select>
-          <button id="carbtn" data-i18n="car_profile_btn"></button>
-        </div>
-        <details id="docs_dd">
-          <summary data-i18n-title="docs_menu_title">
-            <span id="docs_sum_lbl"></span>
-            <span class="top-chev" aria-hidden="true">▾</span>
-          </summary>
-          <div class="docs-body">
-            <div class="top-row">
-              <label class="file-pick" id="doc_lbl" style="max-width:none;flex:1;justify-content:center"><input type="file" id="doc_file" accept=".pdf,.json,application/pdf,application/json"><span id="doc_add_lbl" data-i18n="docs_add_btn"></span></label>
-            </div>
-            <div class="doc-list" id="doc_list"></div>
-          </div>
-        </details>
+        <input type="file" id="swap_xdf_file" accept=".xdf" hidden>
+        <input type="file" id="swap_bin_file" accept=".bin" hidden>
       </div>
-    </details>
-  </div>
-  <div id="scroll">
-    <div id="log"></div>
-    <div id="prop"></div>
-  </div>
-  <div id="bar">
-    <div id="bar_grip" data-i18n-title="bar_grip_title"></div>
-    <textarea id="msg" rows="3" data-i18n-placeholder="msg_placeholder"></textarea>
-    <div class="bar-foot">
-      <span data-i18n="msg_hint"></span>
-      <button id="send" class="primary" data-i18n="send_btn"></button>
+      <div class="exp-wrap" id="exp_wrap" hidden>
+        <button id="exp" class="primary" disabled type="button" data-i18n="export_btn"></button>
+        <div class="exp-menu" id="exp_menu" hidden>
+          <button id="exp_bin" type="button" data-i18n="export_bin_opt"></button>
+          <button id="exp_xlsx" type="button" data-i18n="export_xlsx_opt"></button>
+          <button id="exp_json" type="button" data-i18n="export_json_opt"></button>
+          <div class="exp-menu-sep"></div>
+          <button id="imp_json" type="button" data-i18n="import_json_opt"></button>
+        </div>
+        <input type="file" id="imp_json_file" accept=".json,application/json" hidden>
+      </div>
+
+      <button id="cmp_btn" data-i18n="compare_btn"></button>
+      <div class="cmp-pill" id="cmp_pill" hidden>
+        <span id="refname" style="cursor:pointer" data-i18n-title="compare_pill_title"></span>
+        <button id="uncmp" class="ghost" data-i18n-title="compare_clear_title">✕</button>
+      </div>
+      <button id="hm_btn" data-i18n="heatmap_btn" data-i18n-title="heatmap_title"></button>
+
+      <span class="sep" id="edit_sep" hidden></span>
+
+      <button id="undo" title="Ctrl+Z" data-i18n="undo_btn" hidden></button>
+      <button id="redo" title="Ctrl+Y" data-i18n="redo_btn" hidden></button>
+
+      <span class="sep" id="exp_sep" hidden></span>
+
+      <button id="changes_btn" hidden data-i18n-title="changes_btn_title"></button>
+      <button id="rep_btn" data-i18n="rep_view_btn" data-i18n-title="rep_view_title"></button>
+      <button id="log_btn" data-i18n="log_view_btn" data-i18n-title="log_view_title"></button>
+
+      <div class="spacer"></div>
+
+      <button id="donate_btn" data-i18n="donate_btn" data-i18n-title="donate_title"></button>
+      <button id="gear" data-i18n="settings_btn"></button>
+      <button id="chat_btn" data-i18n="chat_toggle_btn" data-i18n-title="chat_toggle_title"></button>
+      <button id="theme_btn" data-i18n-title="theme_title">☀/🌙</button>
     </div>
-  </div>
-</aside>
-<button id="chat_edge" type="button" data-i18n-title="chat_toggle_title">💬</button>
 
-<dialog id="cardlg">
-  <h3 data-i18n="car_dlg_title"></h3>
-  <label><span data-i18n="car_name_lbl"></span><input id="car_name" data-i18n-placeholder="car_name_ph"></label>
-  <label><span data-i18n="car_car_lbl"></span><input id="car_car"></label>
-  <label><span data-i18n="car_engine_lbl"></span><input id="car_engine"></label>
-  <label><span data-i18n="car_turbo_lbl"></span><input id="car_turbo"></label>
-  <label><span data-i18n="car_fuel_lbl"></span><input id="car_fuel"></label>
-  <label><span data-i18n="car_mods_lbl"></span><textarea id="car_mods" rows="3"></textarea></label>
-  <label><span data-i18n="car_notes_lbl"></span><textarea id="car_notes" rows="3"></textarea></label>
-  <div class="dlg-btns">
-    <button id="cardel" class="danger" data-i18n="delete_btn"></button>
-    <button id="carnew" data-i18n="new_car_btn"></button>
-    <div class="spacer"></div>
-    <button id="carclose" data-i18n="close_btn"></button>
-    <button id="carsave" class="primary" data-i18n="save_btn"></button>
-  </div>
-</dialog>
-
-<dialog id="dlg">
-  <h3 data-i18n="settings_dlg_title"></h3>
-  <label><span data-i18n="lang_lbl"></span>
-    <select id="lang_sel"></select>
-  </label>
-  <label><span data-i18n="ai_prov_lbl"></span>
-    <select id="prov">
-      <option value="lm" data-i18n="prov_lm"></option>
-      <option value="openai" data-i18n="prov_openai"></option>
-      <option value="anthropic" data-i18n="prov_anthropic"></option>
-      <option value="openrouter" data-i18n="prov_openrouter"></option>
-      <option value="custom" data-i18n="prov_custom"></option>
-    </select>
-  </label>
-  <label><span data-i18n="ai_url_lbl"></span><input id="url"></label>
-  <div id="keyrow">
-    <label><span data-i18n="ai_key_lbl"></span><input id="key" type="password"></label>
-    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="keep" style="width:auto;margin:0"> <span data-i18n="ai_keep_key"></span></label>
-  </div>
-  <label><span data-i18n="ai_model_lbl"></span>
-    <select id="model_sel" hidden style="margin-bottom:5px"></select>
-    <input id="model" autocomplete="off">
-  </label>
-  <label><span data-i18n="ai_temp_lbl"></span><input id="temp" type="number" step="0.1" min="0" max="2"></label>
-  <label><span data-i18n="ai_ctx_mode_lbl"></span>
-    <select id="ctx_mode">
-      <option value="full" data-i18n="ai_ctx_full"></option>
-      <option value="lite" data-i18n="ai_ctx_lite"></option>
-    </select>
-    <div id="ctx_mode_hint" style="font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.35"></div>
-  </label>
-  <label><div style="display:flex;justify-content:space-between;align-items:center"><span data-i18n="ai_prompt_lbl"></span><button type="button" id="prompt_reset" class="ghost" style="padding:2px 6px;font-size:11.5px" data-i18n="ai_prompt_reset"></button></div><textarea id="sys_prompt" rows="5" style="resize:vertical"></textarea></label>
-  <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="report_enabled" style="width:auto;margin:0"> <span data-i18n="report_enable_lbl"></span></label>
-  <label><span data-i18n="report_ext_lbl"></span>
-    <select id="report_ext">
-      <option value="txt" data-i18n="report_fmt_txt"></option>
-      <option value="md" data-i18n="report_fmt_md"></option>
-      <option value="csv" data-i18n="report_fmt_csv"></option>
-    </select>
-  </label>
-  <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
-    <button id="test" data-i18n="test_conn_btn"></button>
-    <span id="status" style="font-size:12.5px;color:var(--muted)"></span>
-  </div>
-  <div class="dlg-btns">
-    <button type="button" id="restart_srv" class="danger" data-i18n="restart_srv_btn"></button>
-    <div class="spacer"></div>
-    <button id="closeset" data-i18n="close_btn"></button>
-    <button id="saveset" class="primary" data-i18n="save_btn"></button>
-  </div>
-</dialog>
-
-<dialog id="cmpdlg">
-  <h3 data-i18n="cmp_dlg_title"></h3>
-  <label><span data-i18n="cmp_xdf_lbl"></span>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
-      <label class="file-pick" id="xf2_lbl" style="max-width:none;flex:1;margin:0"><input type="file" id="xf2" accept=".xdf"><span data-i18n="pick_xdf_opt"></span></label>
-      <button type="button" id="xf2_clear" data-i18n-title="clear_title">✕</button>
+    <div id="warn">
+      <span><b data-i18n="warn_prefix"></b> <span id="warn_txt"></span></span>
+      <span class="file-meta" id="filemeta"></span>
     </div>
-  </label>
-  <label><span data-i18n="cmp_bin_lbl"></span>
-    <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
-      <label class="file-pick" id="bf2_lbl" style="max-width:none;flex:1;margin:0"><input type="file" id="bf2" accept=".bin"><span data-i18n="pick_bin"></span></label>
-      <button type="button" id="bf2_clear" data-i18n-title="clear_title">✕</button>
+  </header>
+
+  <nav>
+    <div id="nav_grip" data-i18n-title="nav_grip_title"></div>
+    <div class="nav-top">
+      <div class="search-wrap">
+        <input id="q" data-i18n-placeholder="search_placeholder">
+        <button class="search-clear" id="q_clear" data-i18n-title="clear_title">✕</button>
+      </div>
+      <select id="groupby" data-i18n-title="groupby_title">
+        <option value="cat" data-i18n="groupby_cat"></option>
+        <option value="type" data-i18n="groupby_type"></option>
+        <option value="flat" data-i18n="groupby_flat"></option>
+      </select>
+      <div class="nav-filters">
+        <label><input type="checkbox" id="only"> <span data-i18n="filter_changed"></span></label>
+        <label id="onlydiff_lbl" hidden><input type="checkbox" id="onlydiff"> <span
+            data-i18n="filter_diff"></span></label>
+      </div>
+      <div class="nav-count"><span id="tcount"></span><span id="mcount"></span></div>
     </div>
-  </label>
-  <div class="dlg-btns">
-    <button id="cmpclose" data-i18n="close_btn"></button>
-    <button id="cmp" class="primary" data-i18n="cmp_go_btn"></button>
-  </div>
-</dialog>
+    <div id="list"></div>
+  </nav>
 
-<dialog id="changesdlg" style="max-width:600px">
-  <h3 data-i18n="changes_dlg_title"></h3>
-  <p class="chg-summary" id="chg_summary"></p>
-  <div class="chg-list" id="chg_list"></div>
-  <div class="dlg-btns">
-    <button id="chg_close" data-i18n="close_btn"></button>
-    <button id="chg_report"></button>
-    <button id="chg_export" class="primary" data-i18n="changes_export_btn"></button>
-  </div>
-</dialog>
-
-<dialog id="reportdlg" style="max-width:740px">
-  <h3 data-i18n="rep_dlg_title"></h3>
-  <div class="rep-top">
-    <label class="file-pick" id="rep_file_lbl" style="max-width:none;flex:1"><input type="file" id="rep_file" accept=".txt,.md,.csv"><span data-i18n="rep_pick_lbl"></span></label>
-  </div>
-  <div class="rep-body" id="rep_body"><p class="rep-empty" data-i18n="rep_empty"></p></div>
-  <div class="dlg-btns">
-    <button id="rep_copy" disabled data-i18n="rep_copy_btn"></button>
-    <div class="spacer"></div>
-    <button id="rep_close" data-i18n="close_btn"></button>
-  </div>
-</dialog>
-
-<dialog id="logdlg" style="max-width:760px">
-  <h3 data-i18n="log_dlg_title"></h3>
-  <div class="rep-top">
-    <label class="file-pick" id="log_file_lbl" style="max-width:none;flex:1"><input type="file" id="log_file" accept=".csv"><span data-i18n="log_pick_lbl"></span></label>
-    <label style="display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap;font-size:12.5px"><input type="checkbox" id="log_trace_chk" style="width:auto;margin:0"> <span data-i18n="log_trace_lbl"></span></label>
-  </div>
-  <p class="rep-empty" id="log_empty" data-i18n="log_empty"></p>
-  <div id="log_body" hidden>
-    <div class="log-meta" id="log_meta"></div>
-    <div class="log-controls">
-      <label><span data-i18n="log_x_lbl"></span><select id="log_x_col"></select></label>
-      <label><span data-i18n="log_y_lbl"></span><select id="log_y_col"></select></label>
-      <label><span data-i18n="log_ch1_lbl"></span><select id="log_ch1"></select></label>
-      <label><span data-i18n="log_ch2_lbl"></span><select id="log_ch2"></select></label>
-      <label><span data-i18n="log_ch3_lbl"></span><select id="log_ch3"></select></label>
+  <main id="main">
+    <div class="empty-state">
+      <h2 data-i18n="empty_title"></h2>
+      <p data-i18n="empty_desc"></p>
     </div>
-    <div class="log-chart-wrap"><canvas id="log_canvas"></canvas></div>
-    <div class="log-stats" id="log_stats"></div>
-  </div>
-  <div class="dlg-btns">
-    <button type="button" id="log_clear" class="danger" data-i18n="log_clear_btn"></button>
-    <div class="spacer"></div>
-    <button type="button" id="log_close" data-i18n="close_btn"></button>
-  </div>
-</dialog>
+  </main>
 
-<dialog id="donatedlg" style="max-width:420px">
-  <h3 data-i18n="donate_dlg_title"></h3>
-  <p class="chg-summary" data-i18n="donate_desc"></p>
-  <div class="donate-bmc">
-    <script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="xdfbench" data-color="#FFDD00" data-emoji="" data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff"></script>
-  </div>
-  <div class="dlg-btns">
-    <button id="donate_close" data-i18n="close_btn"></button>
-  </div>
-</dialog>
+  <aside>
+    <div id="grip" data-i18n-title="nav_grip_title"></div>
+    <div id="top">
+      <details id="top_dd">
+        <summary data-i18n-title="ai_menu_title">
+          <span data-i18n="ai_menu_btn"></span>
+          <span class="top-chev" aria-hidden="true">▾</span>
+        </summary>
+        <div class="top-body">
+          <div class="top-row">
+            <div class="ai-pill" id="who"></div>
+          </div>
+          <div class="top-row">
+            <select id="chatsel" data-i18n-title="chat_select_title"></select>
+            <button id="chat_new" type="button" data-i18n-title="chat_new_title">+</button>
+            <button id="chat_del" type="button" class="danger" data-i18n-title="chat_del_title" hidden>✕</button>
+          </div>
+          <div class="top-row">
+            <select id="carsel"></select>
+            <button id="carbtn" data-i18n="car_profile_btn"></button>
+          </div>
+          <details id="docs_dd">
+            <summary data-i18n-title="docs_menu_title">
+              <span id="docs_sum_lbl"></span>
+              <span class="top-chev" aria-hidden="true">▾</span>
+            </summary>
+            <div class="docs-body">
+              <div class="top-row">
+                <label class="file-pick" id="doc_lbl" style="max-width:none;flex:1;justify-content:center"><input
+                    type="file" id="doc_file" accept=".pdf,.json,application/pdf,application/json"><span
+                    id="doc_add_lbl" data-i18n="docs_add_btn"></span></label>
+              </div>
+              <div class="doc-list" id="doc_list"></div>
+            </div>
+          </details>
+        </div>
+      </details>
+    </div>
+    <div id="scroll">
+      <div id="log"></div>
+      <div id="prop"></div>
+    </div>
+    <div id="bar">
+      <div id="bar_grip" data-i18n-title="bar_grip_title"></div>
+      <textarea id="msg" rows="3" data-i18n-placeholder="msg_placeholder"></textarea>
+      <div id="ctx_bar" class="ctx-bar" data-i18n-title="ctx_bar_title">
+        <div class="ctx-meta"><span id="ctx_txt"></span><span id="ctx_left"></span></div>
+        <div class="ctx-track">
+          <div id="ctx_fill" class="ctx-fill"></div>
+        </div>
+      </div>
+      <div class="bar-foot">
+        <span data-i18n="msg_hint"></span>
+        <button id="send" class="primary" data-i18n="send_btn"></button>
+      </div>
+    </div>
+  </aside>
+  <button id="chat_edge" type="button" data-i18n-title="chat_toggle_title">💬</button>
 
-<div id="toast"></div>
+  <dialog id="cardlg">
+    <h3 data-i18n="car_dlg_title"></h3>
+    <label><span data-i18n="car_name_lbl"></span><input id="car_name" data-i18n-placeholder="car_name_ph"></label>
+    <label><span data-i18n="car_car_lbl"></span><input id="car_car"></label>
+    <label><span data-i18n="car_engine_lbl"></span><input id="car_engine"></label>
+    <label><span data-i18n="car_turbo_lbl"></span><input id="car_turbo"></label>
+    <label><span data-i18n="car_fuel_lbl"></span><input id="car_fuel"></label>
+    <label><span data-i18n="car_mods_lbl"></span><textarea id="car_mods" rows="3"></textarea></label>
+    <label><span data-i18n="car_notes_lbl"></span><textarea id="car_notes" rows="3"></textarea></label>
+    <div class="dlg-btns">
+      <button id="cardel" class="danger" data-i18n="delete_btn"></button>
+      <button id="carnew" data-i18n="new_car_btn"></button>
+      <div class="spacer"></div>
+      <button id="carclose" data-i18n="close_btn"></button>
+      <button id="carsave" class="primary" data-i18n="save_btn"></button>
+    </div>
+  </dialog>
 
-<script src="/js/core.js"></script>
-<script src="/js/i18n.js"></script>
-<script src="/js/sidebar.js"></script>
-<script src="/js/editor.js"></script>
-<script src="/js/compare.js"></script>
-<script src="/js/graph.js"></script>
-<script src="/js/changes.js"></script>
-<script src="/js/reports.js"></script>
-<script src="/js/logs.js"></script>
-<script src="/js/settings.js"></script>
-<script src="/js/cars.js"></script>
-<script src="/js/docs.js"></script>
-<script src="/js/chat.js"></script>
-<script src="/js/layout.js"></script>
-<script src="/js/init.js"></script>
+  <dialog id="dlg">
+    <h3 data-i18n="settings_dlg_title"></h3>
+    <label><span data-i18n="lang_lbl"></span>
+      <select id="lang_sel"></select>
+    </label>
+    <label><span data-i18n="ai_prov_lbl"></span>
+      <select id="prov">
+        <option value="lm" data-i18n="prov_lm"></option>
+        <option value="openai" data-i18n="prov_openai"></option>
+        <option value="anthropic" data-i18n="prov_anthropic"></option>
+        <option value="openrouter" data-i18n="prov_openrouter"></option>
+        <option value="custom" data-i18n="prov_custom"></option>
+      </select>
+    </label>
+    <label><span data-i18n="ai_url_lbl"></span><input id="url"></label>
+    <div id="keyrow">
+      <label><span data-i18n="ai_key_lbl"></span><input id="key" type="password"></label>
+      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="keep"
+          style="width:auto;margin:0"> <span data-i18n="ai_keep_key"></span></label>
+    </div>
+    <label><span data-i18n="ai_model_lbl"></span>
+      <select id="model_sel" hidden style="margin-bottom:5px"></select>
+      <input id="model" autocomplete="off">
+    </label>
+    <label><span data-i18n="ai_temp_lbl"></span><input id="temp" type="number" step="0.1" min="0" max="2"></label>
+    <label><span data-i18n="ai_ctx_mode_lbl"></span>
+      <select id="ctx_mode">
+        <option value="full" data-i18n="ai_ctx_full"></option>
+        <option value="lite" data-i18n="ai_ctx_lite"></option>
+      </select>
+      <div id="ctx_mode_hint" style="font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.35"></div>
+    </label>
+    <label>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span
+          data-i18n="ai_prompt_lbl"></span><button type="button" id="prompt_reset" class="ghost"
+          style="padding:2px 6px;font-size:11.5px" data-i18n="ai_prompt_reset"></button></div><textarea id="sys_prompt"
+        rows="5" style="resize:vertical"></textarea>
+    </label>
+    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="report_enabled"
+        style="width:auto;margin:0"> <span data-i18n="report_enable_lbl"></span></label>
+    <label><span data-i18n="report_ext_lbl"></span>
+      <select id="report_ext">
+        <option value="txt" data-i18n="report_fmt_txt"></option>
+        <option value="md" data-i18n="report_fmt_md"></option>
+        <option value="csv" data-i18n="report_fmt_csv"></option>
+      </select>
+    </label>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+      <button id="test" data-i18n="test_conn_btn"></button>
+      <span id="status" style="font-size:12.5px;color:var(--muted)"></span>
+    </div>
+    <div class="dlg-btns">
+      <button type="button" id="restart_srv" class="danger" data-i18n="restart_srv_btn"></button>
+      <div class="spacer"></div>
+      <button id="closeset" data-i18n="close_btn"></button>
+      <button id="saveset" class="primary" data-i18n="save_btn"></button>
+    </div>
+  </dialog>
+
+  <dialog id="cmpdlg">
+    <h3 data-i18n="cmp_dlg_title"></h3>
+    <label><span data-i18n="cmp_xdf_lbl"></span>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+        <label class="file-pick" id="xf2_lbl" style="max-width:none;flex:1;margin:0"><input type="file" id="xf2"
+            accept=".xdf"><span data-i18n="pick_xdf_opt"></span></label>
+        <button type="button" id="xf2_clear" data-i18n-title="clear_title">✕</button>
+      </div>
+    </label>
+    <label><span data-i18n="cmp_bin_lbl"></span>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+        <label class="file-pick" id="bf2_lbl" style="max-width:none;flex:1;margin:0"><input type="file" id="bf2"
+            accept=".bin"><span data-i18n="pick_bin"></span></label>
+        <button type="button" id="bf2_clear" data-i18n-title="clear_title">✕</button>
+      </div>
+    </label>
+    <div class="dlg-btns">
+      <button id="cmpclose" data-i18n="close_btn"></button>
+      <button id="cmp" class="primary" data-i18n="cmp_go_btn"></button>
+    </div>
+  </dialog>
+
+  <dialog id="changesdlg" style="max-width:600px">
+    <h3 data-i18n="changes_dlg_title"></h3>
+    <p class="chg-summary" id="chg_summary"></p>
+    <div class="chg-list" id="chg_list"></div>
+    <div class="dlg-btns">
+      <button id="chg_close" data-i18n="close_btn"></button>
+      <button id="chg_report"></button>
+      <button id="chg_export" class="primary" data-i18n="changes_export_btn"></button>
+    </div>
+  </dialog>
+
+  <dialog id="reportdlg" style="max-width:740px">
+    <h3 data-i18n="rep_dlg_title"></h3>
+    <div class="rep-top">
+      <label class="file-pick" id="rep_file_lbl" style="max-width:none;flex:1"><input type="file" id="rep_file"
+          accept=".txt,.md,.csv"><span data-i18n="rep_pick_lbl"></span></label>
+    </div>
+    <div class="rep-body" id="rep_body">
+      <p class="rep-empty" data-i18n="rep_empty"></p>
+    </div>
+    <div class="dlg-btns">
+      <button id="rep_copy" disabled data-i18n="rep_copy_btn"></button>
+      <div class="spacer"></div>
+      <button id="rep_close" data-i18n="close_btn"></button>
+    </div>
+  </dialog>
+
+  <dialog id="logdlg" style="max-width:760px">
+    <h3 data-i18n="log_dlg_title"></h3>
+    <div class="rep-top">
+      <label class="file-pick" id="log_file_lbl" style="max-width:none;flex:1"><input type="file" id="log_file"
+          accept=".csv"><span data-i18n="log_pick_lbl"></span></label>
+      <label style="display:flex;align-items:center;gap:6px;margin:0;white-space:nowrap;font-size:12.5px"><input
+          type="checkbox" id="log_trace_chk" style="width:auto;margin:0"> <span
+          data-i18n="log_trace_lbl"></span></label>
+    </div>
+    <p class="rep-empty" id="log_empty" data-i18n="log_empty"></p>
+    <div id="log_body" hidden>
+      <div class="log-meta" id="log_meta"></div>
+      <div class="log-controls">
+        <label><span data-i18n="log_x_lbl"></span><select id="log_x_col"></select></label>
+        <label><span data-i18n="log_y_lbl"></span><select id="log_y_col"></select></label>
+        <label><span data-i18n="log_ch1_lbl"></span><select id="log_ch1"></select></label>
+        <label><span data-i18n="log_ch2_lbl"></span><select id="log_ch2"></select></label>
+        <label><span data-i18n="log_ch3_lbl"></span><select id="log_ch3"></select></label>
+      </div>
+      <div class="log-chart-wrap"><canvas id="log_canvas"></canvas></div>
+      <div class="log-stats" id="log_stats"></div>
+    </div>
+    <div class="dlg-btns">
+      <button type="button" id="log_clear" class="danger" data-i18n="log_clear_btn"></button>
+      <div class="spacer"></div>
+      <button type="button" id="log_close" data-i18n="close_btn"></button>
+    </div>
+  </dialog>
+
+  <dialog id="donatedlg" style="max-width:420px">
+    <h3 data-i18n="donate_dlg_title"></h3>
+    <p class="chg-summary" data-i18n="donate_desc"></p>
+    <div class="donate-bmc">
+      <script type="text/javascript" src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js"
+        data-name="bmc-button" data-slug="xdfbench" data-color="#FFDD00" data-emoji="" data-font="Cookie"
+        data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000"
+        data-coffee-color="#ffffff"></script>
+    </div>
+    <div class="dlg-btns">
+      <button id="donate_close" data-i18n="close_btn"></button>
+    </div>
+  </dialog>
+
+  <dialog id="jsonimpdlg" style="max-width:680px">
+    <h3 data-i18n="json_imp_title"></h3>
+    <p class="chg-summary" id="json_imp_summary"></p>
+    <div id="json_imp_warn" class="json-imp-warn" hidden></div>
+    <div class="json-imp-toolbar">
+      <button type="button" id="json_imp_all" data-i18n="json_imp_all_btn"></button>
+      <button type="button" id="json_imp_none" data-i18n="json_imp_none_btn"></button>
+    </div>
+    <div id="json_imp_list" class="json-imp-list"></div>
+    <div id="json_imp_skipped" class="json-imp-skipped" hidden></div>
+    <div class="dlg-btns">
+      <button type="button" id="json_imp_apply" class="primary" data-i18n="json_imp_apply_btn"></button>
+      <div class="spacer"></div>
+      <button type="button" id="json_imp_close" data-i18n="close_btn"></button>
+    </div>
+  </dialog>
+
+  <div id="toast"></div>
+
+  <script src="/js/core.js"></script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/sidebar.js"></script>
+  <script src="/js/editor.js"></script>
+  <script src="/js/compare.js"></script>
+  <script src="/js/graph.js"></script>
+  <script src="/js/changes.js"></script>
+  <script src="/js/reports.js"></script>
+  <script src="/js/logs.js"></script>
+  <script src="/js/settings.js"></script>
+  <script src="/js/cars.js"></script>
+  <script src="/js/docs.js"></script>
+  <script src="/js/chat.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/export.js"></script>
+  <script src="/js/json_io.js"></script>
+  <script src="/js/init.js"></script>
 </body>
+
 </html>

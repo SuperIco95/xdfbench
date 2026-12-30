@@ -19,9 +19,9 @@ const saveView = () => {
       only: $('only').checked,
       onlyDiff: $('onlydiff').checked
     }));
-  } catch {}
+  } catch { }
 };
-const clearView = () => { try { localStorage.removeItem('uistate'); } catch {} };
+const clearView = () => { try { localStorage.removeItem('uistate'); } catch { } };
 
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
@@ -42,7 +42,7 @@ function toast(msg) {
 // Theme
 const applyTheme = t => {
   document.documentElement.dataset.theme = t;
-  try { localStorage.setItem('theme', t); } catch {}
+  try { localStorage.setItem('theme', t); } catch { }
 };
 applyTheme(localStorage.getItem('theme') || 'dark');
 
@@ -68,7 +68,7 @@ async function api(path, body) {
     alert(t);
     throw Error(t);
   }
-  return path === 'export' ? r.blob() : r.json();
+  return (path === 'export' || path === 'export/excel' || path === 'export/json') ? r.blob() : r.json();
 }
 
 const b64 = f => new Promise(ok => {
@@ -114,4 +114,4 @@ function cleanExt(raw) {
 }
 
 let reportCfg = { enabled: false, ext: 'txt' };
-try { reportCfg = { ...reportCfg, ...(JSON.parse(localStorage.getItem('reportcfg') || 'null') || {}) }; } catch {}
+try { reportCfg = { ...reportCfg, ...(JSON.parse(localStorage.getItem('reportcfg') || 'null') || {}) }; } catch { }
