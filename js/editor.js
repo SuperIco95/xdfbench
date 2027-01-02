@@ -328,8 +328,8 @@ async function open_(id) {
 function startInlineEdit(td, r, c, currentVal) {
   if (T.readonly || td.querySelector('input')) return;
   const inp = el('input', undefined, 'cell-edit');
-  inp.type = 'number';
-  inp.step = 'any';
+  inp.type = 'text';
+  inp.inputMode = 'decimal';
   const formatted = currentVal.toFixed(T.dp);
   inp.value = formatted;
   const origText = td.textContent;
@@ -342,15 +342,17 @@ function startInlineEdit(td, r, c, currentVal) {
   const finish = commit => {
     if (done) return;
     done = true;
-    if (commit && inp.value.trim() !== '' && inp.value.trim() !== formatted && +inp.value !== +formatted) {
-      edit([{ row: r, col: c, value: +inp.value }]).catch(() => { td.textContent = origText; });
+    const raw = inp.value.trim().replace(',', '.');
+    const val = Number(raw);
+    if (commit && raw !== '' && Number.isFinite(val) && (raw !== formatted || val !== currentVal)) {
+      edit([{ row: r, col: c, value: val }]).catch(() => { td.textContent = origText; });
     } else {
       td.textContent = origText;
     }
   };
   inp.onkeydown = e => {
-    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
-    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
   };
   inp.onblur = () => finish(true);
 }
