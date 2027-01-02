@@ -89,22 +89,51 @@ $('msg').onkeydown = e => {
 };
 let ctl = null, rid = '';
 
+const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 let chatsList = [], curChatId = null, chatEntries = [];
 function renderChatsSelect() {
-  const selEl = $('chatsel');
-  if (!selEl) return;
-  const opts = [{ id: '', label: tr('chat_new_opt') }];
-  for (const c of chatsList) {
-    const tag = c.car || c.bin ? ` · ${c.car || c.bin}` : '';
-    opts.push({ id: c.id, label: c.title + tag });
+  const cntEl = $('chat_all_count');
+  if (cntEl) cntEl.textContent = String(chatsList.length);
+  const listEl = $('chat_list');
+  if (!listEl) return;
+  if (!chatsList.length) {
+    listEl.replaceChildren(el('div', tr('chat_new_opt'), 'chat-list-empty'));
+    return;
   }
-  selEl.replaceChildren(...opts.map(o => {
-    const opt = el('option', o.label);
-    opt.value = o.id;
-    return opt;
-  }));
-  selEl.value = curChatId || '';
-  $('chat_del').hidden = !curChatId;
+  const rows = chatsList.map(c => {
+    const row = el('div', undefined, 'chat-item' + (c.id === curChatId ? ' active' : ''));
+    row.setAttribute('role', 'button');
+    row.tabIndex = 0;
+    row.onclick = () => openChat(c.id);
+    row.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openChat(c.id);
+      }
+    };
+    const main = el('div', undefined, 'chat-item-main');
+    main.append(el('span', c.title, 'chat-item-title'));
+    const tag = c.car || c.bin || '';
+    if (tag) main.append(el('span', tag, 'chat-item-tag'));
+    const delBtn = el('button', undefined, 'chat-item-del');
+    delBtn.type = 'button';
+    delBtn.title = tr('chat_del_title');
+    delBtn.setAttribute('aria-label', tr('chat_del_title'));
+    delBtn.innerHTML = TRASH_SVG;
+    delBtn.onclick = async e => {
+      e.stopPropagation();
+      if (!confirm(tr('chat_delete_confirm'))) return;
+      try {
+        chatsList = await api('chats/delete', { id: c.id });
+        if (curChatId === c.id) openChat(null);
+        else renderChatsSelect();
+        toast(tr('chat_deleted_toast'));
+      } catch (err) { console.error(err); }
+    };
+    row.append(main, delBtn);
+    return row;
+  });
+  listEl.replaceChildren(...rows);
 }
 
 function formatDuration(ms) {
@@ -271,17 +300,7 @@ async function loadChats() {
   } catch (e) { console.error(e); }
 }
 
-$('chatsel').onchange = () => { openChat($('chatsel').value); };
 $('chat_new').onclick = () => { openChat(null); $('msg').focus(); };
-$('chat_del').onclick = async () => {
-  if (!curChatId) return;
-  if (!confirm(tr('chat_delete_confirm'))) return;
-  try {
-    chatsList = await api('chats/delete', { id: curChatId });
-    openChat(null);
-    toast(tr('chat_deleted_toast'));
-  } catch (e) { console.error(e); }
-};
 
 // Chat send/stream
 $('send').onclick = async () => {
@@ -303,7 +322,7 @@ $('send').onclick = async () => {
   say('me', text);
   $('msg').value = '';
   const wait = say('ai', '');
-  let think = '', answer = '', proposed = null, done = false, queued = false, lastThink = '', lastShown = '';
+  let think = '', answer = '', proposed = null, turnMsgs = [], done = false, queued = false, lastThink = '', lastShown = '';
   const thinkStart = Date.now();
   let thinkMs = 0, thinkDone = false;
   const box = el('details', undefined, 'think'), head = el('summary'), thought = el('div'), out = el('div');
@@ -335,10 +354,10 @@ $('send').onclick = async () => {
     const all = think + inline;
     box.hidden = !all;
     if (all !== lastThink) { thought.innerHTML = md(all); lastThink = all; }
-    const stillSpinning = !done && !shown.trim();
+    const stillSpinning = !done;
     if (!stillSpinning) stopTimer();
     spinHead.hidden = !stillSpinning;
-    spinOut.hidden = !stillSpinning || !!all;
+    spinOut.hidden = !stillSpinning || !!all || !!shown.trim();
     if (shown !== lastShown) { outBody.innerHTML = md(shown); lastShown = shown; }
     if (stick) down();
   };
@@ -347,10 +366,16 @@ $('send').onclick = async () => {
     if (e.t === 'think') think += e.d;
     else if (e.t === 'text') answer += e.d;
     else if (e.t === 'tool') { think += `\n[${e.d}]\n`; if (answer && !answer.endsWith('\n')) answer += '\n\n'; }
+    else if (e.t === 'pins') {
+      const pinSet = new Set(Array.isArray(e.pinned) ? e.pinned : []);
+      S.pinned = [...pinSet];
+      for (const t of S.tables || []) t.pinned = pinSet.has(t.id);
+      list();
+    }
     else if (e.t === 'usage') { lastCtx = { ...lastCtx, used: e.used ?? null }; renderCtxBar(); }
     else if (e.t === 'input_est') { lastCtx = { ...lastCtx, input: e.tokens || 0 }; renderCtxBar(); }
     else if (e.t === 'error') throw Error(e.d);
-    else if (e.t === 'done') { done = true; proposed = e.proposal; }
+    else if (e.t === 'done') { done = true; proposed = e.proposal; turnMsgs = Array.isArray(e.turn_msgs) ? e.turn_msgs : []; }
     if (!queued) { queued = true; requestAnimationFrame(paint); }
   };
 
@@ -375,11 +400,11 @@ $('send').onclick = async () => {
     }
     if (!done) throw Error(tr('stream_interrupted'));
     paint();
-    const cleanAnswer = answer.replace(/<think>[\s\S]*?<\/think>/g, '');
+    const cleanAnswer = answer.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
     let inlineThink = '';
     answer.replace(/<think>([\s\S]*?)(<\/think>|$)/g, (_, x) => { inlineThink += x; return ''; });
-    const fullThink = think + inlineThink;
-    msgs = [...next, { role: 'assistant', content: cleanAnswer }];
+    const fullThink = (think + inlineThink).trim();
+    msgs = [...next, ...turnMsgs, { role: 'assistant', content: cleanAnswer }];
     chatEntries.push({ role: 'assistant', content: cleanAnswer, think: fullThink, thinkMs });
     const wasNew = await saveCurrentChat();
     if (wasNew && curChatId) autoTitleChat(curChatId, text, cleanAnswer);
@@ -400,3 +425,36 @@ $('send').onclick = async () => {
     $('msg').focus();
   }
 };
+
+// Toggleable top drawer tabs (Chat/Car & Docs)
+(() => {
+  const drawers = [
+    ['chat_menu_btn', 'chat_menu_panel'],
+    ['docs_menu_btn', 'docs_menu_panel'],
+  ];
+  const setOpen = (btnId, panelId, open) => {
+    const btn = $(btnId), panel = $(panelId);
+    if (!btn || !panel) return;
+    panel.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  for (const [btnId, panelId] of drawers) {
+    const btn = $(btnId);
+    if (!btn) continue;
+    btn.onclick = () => {
+      const willOpen = !$(panelId).classList.contains('open');
+      for (const [ob, op] of drawers) {
+        if (ob !== btnId) setOpen(ob, op, false);
+      }
+      setOpen(btnId, panelId, willOpen);
+    };
+  }
+  const allToggle = $('chat_all_toggle');
+  const allPanel = $('chat_all_panel');
+  if (allToggle && allPanel) {
+    allToggle.onclick = () => {
+      const open = allPanel.classList.toggle('open');
+      allToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+  }
+})();

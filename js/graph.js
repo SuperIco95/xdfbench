@@ -23,6 +23,13 @@ const saveGraphPos = () => {
   } catch {}
 };
 let redrawGraphFn = null;
+function placeInspector() {
+  const insp = $('inspector');
+  const gw = document.querySelector('#main .graph-wrap');
+  if (!insp || !gw) return;
+  if (graphPos) gw.before(insp);
+  else gw.after(insp);
+}
 function renderGraph(t) {
   const wrap = el('div', undefined, 'graph-wrap');
   const bar = el('div', undefined, 'graph-bar');
@@ -45,6 +52,7 @@ function renderGraph(t) {
     wrap.classList.remove('floating');
     wrap.style.left = wrap.style.top = wrap.style.width = wrap.style.height = '';
     dockBtn.hidden = true;
+    placeInspector();
     requestAnimationFrame(draw);
   };
   const closeBtn = el('button', '✕', 'ghost');
@@ -120,6 +128,7 @@ function renderGraph(t) {
     if (!graphPos) {
       graphPos = { left: rect.left, top: rect.top, width: Math.round(rect.width), height: Math.round(rect.height) };
       applyPos();
+      placeInspector();
     }
     const startX = e.clientX, startY = e.clientY;
     const origL = graphPos.left, origT = graphPos.top;

@@ -1,5 +1,6 @@
 function makeTableItem(t) {
   const cls = ['t-item'];
+  if (t.pinned) cls.push('pinned');
   if (t.changed) cls.push('mod');
   if (T && T.id === t.id) cls.push('active');
   const d = el('div', undefined, cls.join(' '));
@@ -11,7 +12,7 @@ function makeTableItem(t) {
   if (t.readonly) badges.append(el('span', 'RO', 'badge'));
   if (t.differs) badges.append(el('span', '≠', 'badge diff'));
   if (t.changed) badges.append(el('span', String(t.changed), 'badge mod'));
-  badges.append(makeCopyNameBtn(t.title));
+  badges.append(makePinBtn(t), makeCopyNameBtn(t.title));
   d.append(main, badges);
   d.onclick = () => { sel.clear(); anchor = null; activeTab = 'edit'; open_(t.id); };
   return d;
@@ -19,12 +20,22 @@ function makeTableItem(t) {
 
 function list() {
   const q = $('q').value.toLowerCase().trim();
+  const changedTotal = S.tables.filter(t => t.changed).length;
+  const pinnedTotal = S.tables.filter(t => t.pinned).length;
+  if ($('only_lbl')) $('only_lbl').hidden = !changedTotal;
+  if (!changedTotal) $('only').checked = false;
+  if ($('onlypinned_lbl')) $('onlypinned_lbl').hidden = !pinnedTotal;
+  if (!pinnedTotal) $('onlypinned').checked = false;
   const only = $('only').checked;
   const onlyDiff = $('onlydiff').checked;
-  const filtered = S.tables.filter(t =>
-    t.title.toLowerCase().includes(q) && (!only || t.changed) && (!onlyDiff || t.differs)
-  );
-  const changedTotal = S.tables.filter(t => t.changed).length;
+  const onlyPinned = $('onlypinned').checked;
+  const filtered = S.tables.filter(t => {
+    if (!t.title.toLowerCase().includes(q)) return false;
+    if (only && !t.changed) return false;
+    if (onlyDiff && !t.differs) return false;
+    if (onlyPinned && !q && !t.pinned) return false;
+    return true;
+  });
   $('tcount').textContent = tr('table_count', { shown: filtered.length, total: S.tables.length });
   $('mcount').textContent = changedTotal ? tr('changed_count', { count: changedTotal }) : '';
 
@@ -64,7 +75,7 @@ function list() {
   const nodes = [];
   for (const [gname, items] of entries) {
     const det = el('details', undefined, 'grp-folder');
-    const forceOpen = !!(q || only);
+    const forceOpen = !!(q || only || onlyPinned);
     det.open = forceOpen || openFolders.has(mode + ':' + gname);
     det.ontoggle = () => {
       if (forceOpen) return;

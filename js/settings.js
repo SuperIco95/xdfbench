@@ -4,8 +4,32 @@ let store = { prov: 'lm', all: {} };
 try { store = JSON.parse(localStorage.getItem('ai')) || store; } catch {}
 let draft;
 
+const SETTINGS_TABS = ['general', 'ai', 'prompt', 'reports', 'system'];
+function setSettingsTab(tab) {
+  const next = SETTINGS_TABS.includes(tab) ? tab : 'general';
+  for (const btn of document.querySelectorAll('[data-set-tab]')) {
+    const on = btn.dataset.setTab === next;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  for (const panel of document.querySelectorAll('[data-set-panel]')) {
+    panel.hidden = panel.dataset.setPanel !== next;
+  }
+  try { localStorage.setItem('settingsTab', next); } catch {}
+}
+for (const btn of document.querySelectorAll('[data-set-tab]')) {
+  btn.onclick = () => setSettingsTab(btn.dataset.setTab);
+}
+
 function updateCtxModeHint() {
   $('ctx_mode_hint').textContent = $('ctx_mode').value === 'lite' ? tr('ai_ctx_lite_hint') : tr('ai_ctx_full_hint');
+}
+
+function setStatus(text, kind) {
+  const st = $('status');
+  st.textContent = text;
+  st.classList.remove('ok', 'err');
+  if (kind) st.classList.add(kind);
 }
 
 function fill() {
@@ -18,7 +42,7 @@ function fill() {
   $('ctx_mode').value = c.context_mode === 'lite' ? 'lite' : 'full';
   updateCtxModeHint();
   $('keyrow').hidden = draft.prov === 'lm';
-  $('status').textContent = '';
+  setStatus('');
   $('model_sel').hidden = true;
   $('model_sel').replaceChildren();
 }
@@ -37,18 +61,86 @@ const who = () => $('who').textContent = cfg().model
   : tr('ai_not_configured');
 
 let defaultPrompt = '';
-$('who').onclick = async e => {
-  e.preventDefault();
-  e.stopPropagation();
-  await openSettings();
-};
-$('gear').onclick = openSettings;
-async function openSettings() {
+$('gear').onclick = () => openSettings();
+async function openSettings(tab) {
   draft = structuredClone(store);
   $('prov').value = draft.prov;
   $('lang_sel').value = curLang;
+  $('theme_sel').value = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   $('report_enabled').checked = !!reportCfg.enabled;
+  $('warn_bar').checked = !!showWarnBar;
+  const navBlock = $('nav_items_block');
+  const navToggle = $('nav_items_toggle');
+  if (navBlock && navToggle) {
+    navBlock.classList.remove('open');
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.onclick = () => {
+      const open = navBlock.classList.toggle('open');
+      navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+  }
+  const updateNavCount = () => {
+    const cnt = $('nav_items_count');
+    if (!cnt) return;
+    const on = NAV_ITEMS.filter(k => {
+      const chk = $('nav_' + k);
+      return chk ? chk.checked : navOn(k);
+    }).length;
+    cnt.textContent = `${on}/${NAV_ITEMS.length}`;
+  };
+  const navGrid = $('nav_items_grid');
+  if (navGrid) {
+    navGrid.replaceChildren(...NAV_ITEMS.map(k => {
+      const lbl = el('label', undefined, 'set-tool-chip');
+      const chk = el('input');
+      chk.type = 'checkbox';
+      chk.id = 'nav_' + k;
+      chk.checked = navOn(k);
+      chk.onchange = updateNavCount;
+      lbl.append(chk, el('span', tr('nav_item_' + k)));
+      return lbl;
+    }));
+  }
+  updateNavCount();
+  $('axis_arrows').checked = !!showAxisArrows;
+  $('table_meta').checked = !!showTableMeta;
+  const toolsBlock = $('toolbar_tools_block');
+  const toolsToggle = $('toolbar_tools_toggle');
+  if (toolsBlock && toolsToggle) {
+    toolsBlock.classList.remove('open');
+    toolsToggle.setAttribute('aria-expanded', 'false');
+    toolsToggle.onclick = () => {
+      const open = toolsBlock.classList.toggle('open');
+      toolsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+  }
+  const updateToolsCount = () => {
+    const cnt = $('toolbar_tools_count');
+    if (!cnt) return;
+    const on = TOOLBAR_TOOLS.filter(k => {
+      const chk = $('tb_' + k);
+      return chk ? chk.checked : toolOn(k);
+    }).length;
+    cnt.textContent = `${on}/${TOOLBAR_TOOLS.length}`;
+  };
+  const toolsGrid = $('toolbar_tools_grid');
+  if (toolsGrid) {
+    toolsGrid.replaceChildren(...TOOLBAR_TOOLS.map(k => {
+      const lbl = el('label', undefined, 'set-tool-chip');
+      const chk = el('input');
+      chk.type = 'checkbox';
+      chk.id = 'tb_' + k;
+      chk.checked = toolOn(k);
+      chk.onchange = updateToolsCount;
+      lbl.append(chk, el('span', tr('tb_tool_' + k)));
+      return lbl;
+    }));
+  }
+  updateToolsCount();
   $('report_ext').value = ['txt', 'md', 'csv'].includes(cleanExt(reportCfg.ext)) ? cleanExt(reportCfg.ext) : 'txt';
+  let savedTab = 'general';
+  try { savedTab = localStorage.getItem('settingsTab') || 'general'; } catch {}
+  setSettingsTab(typeof tab === 'string' ? tab : savedTab);
   fill();
   $('dlg').showModal();
   try {
@@ -61,6 +153,7 @@ $('prompt_reset').onclick = () => { if (defaultPrompt) $('sys_prompt').value = d
 $('prov').onchange = () => { draft.all[draft.prov] = read(); draft.prov = $('prov').value; fill(); };
 $('ctx_mode').onchange = updateCtxModeHint;
 $('closeset').onclick = () => $('dlg').close();
+$('closeset_x').onclick = () => $('dlg').close();
 $('restart_srv').onclick = async () => {
   if (!confirm(tr('restart_srv_confirm'))) return;
   try {
@@ -89,6 +182,28 @@ $('saveset').onclick = async () => {
   try { localStorage.setItem('ai', JSON.stringify(disk)); } catch {}
   reportCfg = { enabled: $('report_enabled').checked, ext: cleanExt($('report_ext').value) };
   try { localStorage.setItem('reportcfg', JSON.stringify(reportCfg)); } catch {}
+  const pickedTheme = $('theme_sel').value === 'light' ? 'light' : 'dark';
+  const prevTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  if (pickedTheme !== prevTheme) applyTheme(pickedTheme);
+  showWarnBar = $('warn_bar').checked;
+  try { localStorage.setItem('warnbar', showWarnBar ? '1' : '0'); } catch {}
+  if (typeof applyWarnBar === 'function') applyWarnBar();
+  for (const k of NAV_ITEMS) {
+    const chk = $('nav_' + k);
+    if (chk) navCfg[k] = chk.checked;
+  }
+  try { localStorage.setItem('navcfg', JSON.stringify(navCfg)); } catch {}
+  if (typeof applyNavBar === 'function') applyNavBar();
+  showAxisArrows = $('axis_arrows').checked;
+  try { localStorage.setItem('axisarrows', showAxisArrows ? '1' : '0'); } catch {}
+  showTableMeta = $('table_meta').checked;
+  try { localStorage.setItem('tablemeta', showTableMeta ? '1' : '0'); } catch {}
+  for (const k of TOOLBAR_TOOLS) {
+    const chk = $('tb_' + k);
+    if (chk) toolbarCfg[k] = chk.checked;
+  }
+  try { localStorage.setItem('toolbarcfg', JSON.stringify(toolbarCfg)); } catch {}
+  if (T) open_(T.id);
   try { await api('prompt', { prompt: $('sys_prompt').value }); } catch {}
   const pickedLang = $('lang_sel').value;
   if (pickedLang && pickedLang !== curLang) {
@@ -105,7 +220,7 @@ $('model_sel').onchange = () => {
   if ($('model_sel').value) $('model').value = $('model_sel').value;
 };
 $('test').onclick = async () => {
-  $('status').textContent = tr('testing_status');
+  setStatus(tr('testing_status'));
   try {
     const r = await fetch('/api/models', {
       method: 'POST',
@@ -124,9 +239,9 @@ $('test').onclick = async () => {
     if (!$('model').value && j.length) $('model').value = j[0];
     if (j.includes($('model').value)) ms.value = $('model').value;
     else ms.value = '';
-    $('status').textContent = tr('test_ok_status', { count: j.length });
+    setStatus(tr('test_ok_status', { count: j.length }), 'ok');
   } catch (e) {
-    $('status').textContent = e.message;
+    setStatus(e.message, 'err');
   }
 };
 who();

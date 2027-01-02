@@ -47,98 +47,118 @@ async function open_(id) {
   saveView();
   const m = $('main');
 
+  const card = el('div', undefined, 'tbl-card');
   const hdr = el('div', undefined, 'tbl-hdr');
+  const hdrMain = el('div', undefined, 'tbl-hdr-main');
   const titleRow = el('div', undefined, 'tbl-title-row');
-  titleRow.append(el('h3', T.title), makeCopyNameBtn(T.title));
-  hdr.append(titleRow);
-  if (T.desc) hdr.append(el('p', T.desc, 'tbl-desc'));
-  const pills = el('div', undefined, 'meta-pills');
-  const addPill = (k, v, cls = '') => {
-    const p = el('span', `${k}: `, 'pill ' + cls);
-    p.append(el('b', String(v)));
-    pills.append(p);
-  };
-  addPill(tr('size_label'), `${T.new.length}×${T.new[0]?.length || 0}`);
-  addPill(tr('unit_label'), T.unit || '—');
-  addPill(tr('math_label'), T.math || 'X');
-  if (T.readonly) addPill(tr('readonly_label'), T.readonly, 'ro');
-  hdr.append(pills);
+  titleRow.append(el('h3', T.title));
+  hdrMain.append(titleRow);
+  if (T.desc) hdrMain.append(el('p', T.desc, 'tbl-desc'));
+  hdr.append(hdrMain);
+  if (showTableMeta) {
+    const pills = el('div', undefined, 'meta-pills');
+    const addPill = (k, v, cls = '') => {
+      const p = el('span', `${k}: `, 'pill ' + cls);
+      p.append(el('b', String(v)));
+      pills.append(p);
+    };
+    addPill(tr('size_label'), `${T.new.length}×${T.new[0]?.length || 0}`);
+    addPill(tr('unit_label'), T.unit || '—');
+    addPill(tr('math_label'), T.math || 'X');
+    if (T.readonly) addPill(tr('readonly_label'), T.readonly, 'ro');
+    hdr.append(pills);
+  }
+  card.append(hdr);
 
   const tb = el('div', undefined, 'toolbar');
-  const copyBtn = el('button', tr('copy_tunerpro'));
-  copyBtn.disabled = !T.new.length;
-  copyBtn.onclick = async () => {
-    await navigator.clipboard.writeText(tsv(T.new));
-    toast(tr('copied_toast'));
-  };
-  tb.append(copyBtn);
-
-  const copySelBtn = el('button', tr('copy_sel_btn'));
-  copySelBtn.disabled = !T.new.length;
-  copySelBtn.title = tr('copy_sel_title');
-  copySelBtn.onclick = copySelection;
-  tb.append(copySelBtn);
-
-  const pasteBtn = el('button', tr('paste_sel_btn'));
-  pasteBtn.disabled = !!T.readonly || !T.new.length;
-  pasteBtn.title = tr('paste_sel_title');
-  pasteBtn.onclick = pasteFromClipboard;
-  tb.append(pasteBtn);
-
-  const v = el('input');
-  v.type = 'number';
-  v.step = 'any';
-  v.placeholder = tr('amount_placeholder');
-  tb.append(v);
-
-  for (const [n, f, tip] of [
-    ['+', (a, b) => a + b],
-    ['-', (a, b) => a - b],
-    ['*', (a, b) => a * b],
-    ['=', (a, b) => b],
-    ['+%', (a, b) => a * (1 + b / 100), tr('pct_plus_title')],
-    ['-%', (a, b) => a * (1 - b / 100), tr('pct_minus_title')]
-  ]) {
-    const b = el('button', n);
-    b.disabled = !!T.readonly;
-    if (tip) b.title = tip;
-    b.onclick = () => {
-      if (v.value === '' || !sel.size) return toast(tr('select_cells_toast'));
-      edit([...sel].map(k => {
-        const [r, c] = k.split(',').map(Number);
-        return { row: r, col: c, value: f(T.new[r][c], +v.value) };
-      }));
+  if (toolOn('copy_table')) {
+    const copyBtn = el('button', tr('copy_tunerpro'));
+    copyBtn.disabled = !T.new.length;
+    copyBtn.onclick = async () => {
+      await navigator.clipboard.writeText(tsv(T.new));
+      toast(tr('copied_toast'));
     };
-    tb.append(b);
+    tb.append(copyBtn);
   }
 
-  const smoothBtn = el('button', tr('smooth_btn'));
-  smoothBtn.disabled = !!T.readonly || (T.new.length * (T.new[0]?.length || 0) < 2);
-  smoothBtn.title = tr('smooth_title');
-  smoothBtn.onclick = smoothSelection;
-  tb.append(smoothBtn);
+  if (toolOn('copy_sel')) {
+    const copySelBtn = el('button', tr('copy_sel_btn'));
+    copySelBtn.disabled = !T.new.length;
+    copySelBtn.title = tr('copy_sel_title');
+    copySelBtn.onclick = copySelection;
+    tb.append(copySelBtn);
+  }
 
-  const interpBtn = el('button', tr('interp_btn'));
-  interpBtn.disabled = !!T.readonly || (T.new.length * (T.new[0]?.length || 0) < 3);
-  interpBtn.title = tr('interp_title');
-  interpBtn.onclick = interpolateSelection;
-  tb.append(interpBtn);
+  if (toolOn('paste')) {
+    const pasteBtn = el('button', tr('paste_sel_btn'));
+    pasteBtn.disabled = !!T.readonly || !T.new.length;
+    pasteBtn.title = tr('paste_sel_title');
+    pasteBtn.onclick = pasteFromClipboard;
+    tb.append(pasteBtn);
+  }
 
-  const rstBtn = el('button', tr('reset_orig_btn'));
-  rstBtn.disabled = !!T.readonly;
-  rstBtn.title = tr('reset_orig_title');
-  rstBtn.onclick = () => {
-    if (!sel.size) return toast(tr('select_reset_toast'));
-    edit([...sel].map(k => {
-      const [r, c] = k.split(',').map(Number);
-      return { row: r, col: c, value: T.old[r][c] };
-    }));
-  };
-  tb.append(rstBtn);
+  if (toolOn('math')) {
+    const v = el('input');
+    v.type = 'number';
+    v.step = 'any';
+    v.placeholder = tr('amount_placeholder');
+    tb.append(v);
+
+    for (const [n, f, tip] of [
+      ['+', (a, b) => a + b],
+      ['-', (a, b) => a - b],
+      ['*', (a, b) => a * b],
+      ['=', (a, b) => b],
+      ['+%', (a, b) => a * (1 + b / 100), tr('pct_plus_title')],
+      ['-%', (a, b) => a * (1 - b / 100), tr('pct_minus_title')]
+    ]) {
+      const b = el('button', n);
+      b.disabled = !!T.readonly;
+      if (tip) b.title = tip;
+      b.onclick = () => {
+        if (v.value === '' || !sel.size) return toast(tr('select_cells_toast'));
+        edit([...sel].map(k => {
+          const [r, c] = k.split(',').map(Number);
+          return { row: r, col: c, value: f(T.new[r][c], +v.value) };
+        }));
+      };
+      tb.append(b);
+    }
+  }
+
+  if (toolOn('smooth')) {
+    const smoothBtn = el('button', tr('smooth_btn'));
+    smoothBtn.disabled = !!T.readonly || (T.new.length * (T.new[0]?.length || 0) < 2);
+    smoothBtn.title = tr('smooth_title');
+    smoothBtn.onclick = smoothSelection;
+    tb.append(smoothBtn);
+  }
+
+  if (toolOn('interp')) {
+    const interpBtn = el('button', tr('interp_btn'));
+    interpBtn.disabled = !!T.readonly || (T.new.length * (T.new[0]?.length || 0) < 3);
+    interpBtn.title = tr('interp_title');
+    interpBtn.onclick = interpolateSelection;
+    tb.append(interpBtn);
+  }
+
+  if (toolOn('reset')) {
+    const rstBtn = el('button', tr('reset_orig_btn'));
+    rstBtn.disabled = !!T.readonly;
+    rstBtn.title = tr('reset_orig_title');
+    rstBtn.onclick = () => {
+      if (!sel.size) return toast(tr('select_reset_toast'));
+      edit([...sel].map(k => {
+        const [r, c] = k.split(',').map(Number);
+        return { row: r, col: c, value: T.old[r][c] };
+      }));
+    };
+    tb.append(rstBtn);
+  }
 
   const R = T.ref;
   const canGraph = T.new.length * (T.new[0]?.length || 0) > 1;
-  if (canGraph) {
+  if (canGraph && toolOn('graph')) {
     const gBtn = el('button', tr('tab_graph'), showGraph ? 'active-btn' : '');
     gBtn.onclick = () => {
       showGraph = !showGraph;
@@ -147,7 +167,7 @@ async function open_(id) {
     };
     tb.append(gBtn);
   }
-  if (typeof logData !== 'undefined' && logData && canGraph) {
+  if (typeof logData !== 'undefined' && logData && canGraph && toolOn('trace')) {
     const tBtn = el('button', tr('log_trace_btn'), logTraceOn ? 'active-btn' : '');
     tBtn.title = tr('log_trace_btn_title');
     tBtn.onclick = () => {
@@ -170,6 +190,7 @@ async function open_(id) {
     }
     tb.append(tabs);
   }
+  if (tb.childNodes.length) card.append(tb);
 
   const insp = el('div', undefined, 'inspector');
   insp.id = 'inspector';
@@ -242,7 +263,7 @@ async function open_(id) {
   }
 
   if (activeTab !== 'ref') wrap.append(g);
-  const nodes = [hdr, tb];
+  const nodes = [card];
 
   if (T.range && !T.readonly && isEditableView && T.new.length === 1 && T.new[0].length === 1) {
     const [sMin, sMax, sStep] = T.range;
@@ -267,16 +288,22 @@ async function open_(id) {
     nodes.push(sBox);
   }
 
-  nodes.push(insp);
+  const gridNode = (showAxisArrows && activeTab !== 'side' && (T.new.length > 1 || (T.new[0]?.length || 0) > 1))
+    ? wrapWithAxisArrows(wrap, activeTab === 'ref' && R?.values ? R : T)
+    : wrap;
   if (activeTab === 'ref' && R?.values) {
-    nodes.push(buildRefActions(R), wrap);
+    nodes.push(buildRefActions(R), gridNode);
   } else if (activeTab === 'side' && R?.values) {
     nodes.push(buildSideBySide(wrap, R));
   } else {
-    nodes.push(wrap);
+    nodes.push(gridNode);
   }
   if (showGraph && canGraph) {
-    nodes.push(renderGraph(T));
+    const graphNode = renderGraph(T);
+    if (graphPos) nodes.push(insp, graphNode);
+    else nodes.push(graphNode, insp);
+  } else {
+    nodes.push(insp);
   }
 
   if (R) {
@@ -542,4 +569,50 @@ async function edit(cells) {
   const changes = [{ table_id: T.id, cells }];
   const p = await api('preview', { changes });
   await refresh(await api('apply', { changes, rev: p.rev }));
+}
+
+function wrapWithAxisArrows(gridWrap, src) {
+  const xs = src.x || [], ys = src.y || [];
+  const fmtRange = arr => {
+    const nums = arr.filter(v => typeof v === 'number' && Number.isFinite(v));
+    if (!nums.length) return '';
+    return `${ax(Math.min(...nums))}–${ax(Math.max(...nums))}`;
+  };
+  const outer = el('div', undefined, 'map-axes-wrap');
+  let xName = src.x_name || T.x_name || '';
+  let yName = src.y_name || T.y_name || '';
+  let xUnit = src.x_unit || T.x_unit || '';
+  let yUnit = src.y_unit || T.y_unit || '';
+  // Guard against XDF files where axis units/names are swapped relative to numeric ranges
+  const isRpm = s => /u\/min|rpm|1\/min/i.test(s || '');
+  const isLoadPct = s => /%|load|ped/i.test(s || '');
+  const maxNum = arr => {
+    const nums = arr.filter(v => typeof v === 'number' && Number.isFinite(v));
+    return nums.length ? Math.max(...nums) : 0;
+  };
+  const xMax = maxNum(xs), yMax = maxNum(ys);
+  if ((isRpm(yUnit) && isLoadPct(xUnit) && xMax >= 1000 && yMax < 500) ||
+      (isRpm(xUnit) && isLoadPct(yUnit) && yMax >= 1000 && xMax < 500)) {
+    [xUnit, yUnit] = [yUnit, xUnit];
+    [xName, yName] = [yName, xName];
+  }
+  const xLabel = [xName, xUnit && !xName.toLowerCase().includes(xUnit.toLowerCase()) ? `(${xUnit})` : ''].filter(Boolean).join(' ');
+  const yLabel = [yName, yUnit && !yName.toLowerCase().includes(yUnit.toLowerCase()) ? `(${yUnit})` : ''].filter(Boolean).join(' ');
+  const hasX = xs.length > 1 && xLabel;
+  const hasY = ys.length > 1 && yLabel;
+  if (hasX) {
+    const top = el('div', undefined, 'axis-arrow axis-x');
+    if (!hasY) top.classList.add('no-y');
+    top.append(el('span', '←', 'axis-arr'), el('span', xLabel, 'axis-lbl'), el('span', '→', 'axis-arr'));
+    outer.append(top);
+  }
+  const mid = el('div', undefined, 'map-axes-mid');
+  if (hasY) {
+    const left = el('div', undefined, 'axis-arrow axis-y');
+    left.append(el('span', '↑', 'axis-arr'), el('span', yLabel, 'axis-lbl'), el('span', '↓', 'axis-arr'));
+    mid.append(left);
+  }
+  mid.append(gridWrap);
+  outer.append(mid);
+  return outer;
 }

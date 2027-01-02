@@ -222,7 +222,7 @@ def api_load(p: dict):
         xdf = base64.b64decode(p["xdf"])
         parse(xdf)
         (st.S["dir"] / "def.xdf").write_bytes(xdf)
-        st.load(xdf, st.S["orig"], st.S["work"], st.S["name"], st.S["dir"], keep_ref=True)
+        st.load(xdf, st.S["orig"], st.S["work"], st.S["name"], st.S["dir"], keep_ref=True, keep_pins=True)
         st.save()
         return st.state_payload()
     if has_bin:
@@ -235,7 +235,7 @@ def api_load(p: dict):
         (folder / "def.xdf").write_bytes(xdf)
         with open(folder / "original.bin", "xb") as f:
             f.write(bin_)
-        st.load(xdf, bin_, bin_, Path(p["name"]).name, folder, keep_ref=True)
+        st.load(xdf, bin_, bin_, Path(p["name"]).name, folder, keep_ref=True, keep_pins=True)
         st.save()
         return st.state_payload()
     raise HTTPException(400, "Provide xdf, bin, or both.")
@@ -244,6 +244,18 @@ def api_load(p: dict):
 @app.post("/api/clear")
 def api_clear(p: dict):
     st.clear()
+    return st.state_payload()
+
+
+@app.post("/api/pins")
+def api_pins(p: dict):
+    if "table_id" in p:
+        t = st.table(p["table_id"])
+        tid = t["id"]
+        want = p["pinned"] if "pinned" in p else (tid not in st.S["pinned"])
+        st.set_pins(pin=[tid] if want else None, unpin=None if want else [tid])
+    else:
+        st.set_pins(pin=p.get("pin"), unpin=p.get("unpin"))
     return st.state_payload()
 
 
@@ -356,11 +368,13 @@ def stop(p: dict):
 
 def _build_system_prompt(p, cfg):
     S = st.S
+    all_listing = st.listing()
     ctx = {
         "bin": S["name"],
         "size": len(S["orig"]),
         "tables": len(S["tables"]),
-        "changed": [t for t in st.listing() if t["changed"]],
+        "changed": [t for t in all_listing if t["changed"]],
+        "pinned": [{"id": t["id"], "title": t["title"]} for t in all_listing if t["pinned"]],
         "comparison_file": S["ref"] and S["ref"]["name"],
         "open_in_ui": p.get("active") or None,
     }
@@ -369,6 +383,9 @@ def _build_system_prompt(p, cfg):
     system = (
         read_prompt()
         + "\nNever propose values outside a table's allowed min..max range or edits to read-only (RO) tables."
+        + "\nPinned tables: ctx.pinned lists the tables the user has pinned in the sidebar (all other tables are unpinned). "
+        "You can inspect and work with both pinned and unpinned tables freely, and you may call set_pins(pin=[...], unpin=[...]) "
+        "to add or remove pins when helpful or requested."
     )
     if cats_summary:
         cat_line = ", ".join(f"{name} ({cnt})" for name, cnt in cats_summary)
@@ -393,11 +410,12 @@ def _build_system_prompt(p, cfg):
         )
     if p.get("car"):
         system += (
-            "\nVehicle profile written by the user (use it, ask if something important is missing, "
-            "point out conflicts with the calibration):\n" + str(p["car"])[:4000]
+            "\nVehicle profile written by the user (read it carefully and use it; do NOT ask again about anything "
+            "already stated here — only ask if something truly important is missing, and point out conflicts with "
+            "the calibration):\n" + str(p["car"])[:12000]
         )
     if p.get("log"):
-        system += "\nLog CSV (truncated):\n" + p["log"][:20000]
+        system += "\nLog CSV (truncated):\n" + p["log"][:60000]
     enabled_docs = [d for d in docs.list_docs() if d["enabled"]]
     if enabled_docs:
         doc_desc = ", ".join(
@@ -444,6 +462,7 @@ def chat(p: dict):
         proposal = None
         seen_calls = set()
         dup_streak = 0
+        start_len = len(msgs)
         for _ in range(16):
             body = {"model": cfg["model"], "messages": msgs, "tools": ai.TOOLS}
             if str(cfg.get("temperature", "")).strip():
@@ -477,7 +496,7 @@ def chat(p: dict):
                 yield {"t": "done", "proposal": proposal}
                 return
             if not m.get("tool_calls"):
-                yield {"t": "done", "proposal": proposal}
+                yield {"t": "done", "proposal": proposal, "turn_msgs": msgs[start_len:-1]}
                 return
             all_dup = True
             for call in m["tool_calls"]:
@@ -500,7 +519,7 @@ def chat(p: dict):
                         def _hay(t):
                             return (t["title"] + " " + t["desc"] + " " + " ".join(t.get("cats", []))).lower()
                         def _hit(i, t):
-                            item = {"id": i, "title": t["title"]}
+                            item = {"id": i, "title": t["title"], "pinned": i in S["pinned"]}
                             if t.get("cats"):
                                 item["cats"] = t["cats"]
                             return item
@@ -529,6 +548,9 @@ def chat(p: dict):
                             if S["ref"]
                             else {"error": "no comparison file loaded"}
                         )
+                    elif name == "set_pins":
+                        out = st.set_pins(pin=a.get("pin"), unpin=a.get("unpin"))
+                        yield {"t": "pins", "pinned": sorted(S["pinned"])}
                     elif name == "search_docs":
                         out = docs.search_docs_fts(a.get("query", ""), doc=a.get("doc"), kind=a.get("kind"))
                     elif name == "get_doc_page":

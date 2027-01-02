@@ -16,15 +16,17 @@ S = {
     "cs": False,
     "cat_order": [],
     "ref": None,
+    "pinned": set(),
     "_keys": None,
     "_key_by_id": None,
     "_catalog": None,
 }
 
 
-def load(xdf_bytes, orig, work, name, folder, keep_ref=False):
+def load(xdf_bytes, orig, work, name, folder, keep_ref=False, keep_pins=False):
     tables, cs = parse(xdf_bytes)
     cat_order = parse_categories(xdf_bytes)
+    pinned = {tid for tid in S["pinned"] if tid in tables} if keep_pins else set()
     S.update(
         tables=tables,
         orig=bytes(orig),
@@ -37,6 +39,7 @@ def load(xdf_bytes, orig, work, name, folder, keep_ref=False):
         cs=cs,
         cat_order=cat_order,
         ref=S["ref"] if keep_ref else None,
+        pinned=pinned,
         _keys=None,
         _key_by_id=None,
         _catalog=None,
@@ -56,6 +59,7 @@ def clear():
         cs=False,
         cat_order=[],
         ref=None,
+        pinned=set(),
         _keys=None,
         _key_by_id=None,
         _catalog=None,
@@ -237,6 +241,20 @@ def view(tid):
     if not new:
         why = why or "cannot be decoded"
     rng = table_range(z) if not why and new else None
+    def _axis_unit(ax):
+        if ax is None:
+            return ""
+        if ax.unit:
+            return ax.unit
+        if ax.link in S["tables"]:
+            return S["tables"][ax.link]["z"].unit or ""
+        return ""
+    def _axis_name(ax):
+        if ax is None:
+            return ""
+        if ax.link in S["tables"]:
+            return S["tables"][ax.link]["title"] or ""
+        return ""
     return {
         "id": tid,
         "title": t["title"],
@@ -244,6 +262,10 @@ def view(tid):
         "type": t.get("type", "Tables"),
         "cats": t.get("cats", []),
         "unit": z.unit,
+        "x_unit": _axis_unit(t["x"]),
+        "y_unit": _axis_unit(t["y"]),
+        "x_name": _axis_name(t["x"]),
+        "y_name": _axis_name(t["y"]),
         "dp": z.dp,
         "math": z.expr,
         "readonly": why,
@@ -258,9 +280,11 @@ def view(tid):
 
 def listing():
     diff = {d["id"] for d in differences()}
+    pinned = S["pinned"]
     return [
         {
             "differs": i in diff,
+            "pinned": i in pinned,
             "id": i,
             "title": t["title"],
             "changed": changed_count(t),
@@ -272,6 +296,26 @@ def listing():
     ]
 
 
+def set_pins(pin=None, unpin=None):
+    added, removed = [], []
+    for ref in pin or []:
+        t = table(ref)
+        if t["id"] not in S["pinned"]:
+            S["pinned"].add(t["id"])
+            added.append({"id": t["id"], "title": t["title"]})
+    for ref in unpin or []:
+        t = table(ref)
+        if t["id"] in S["pinned"]:
+            S["pinned"].discard(t["id"])
+            removed.append({"id": t["id"], "title": t["title"]})
+    return {
+        "pinned_added": added,
+        "pinned_removed": removed,
+        "total_pinned": len(S["pinned"]),
+        "pinned": [{"id": i, "title": S["tables"][i]["title"]} for i in sorted(S["pinned"]) if i in S["tables"]],
+    }
+
+
 def state_payload():
     return {
         "name": S["name"],
@@ -281,6 +325,7 @@ def state_payload():
         "size": len(S["orig"]),
         "sha256": hashlib.sha256(S["orig"]).hexdigest()[:16] if S["orig"] else "",
         "cat_order": S["cat_order"],
+        "pinned": sorted(S["pinned"]),
         "tables": listing(),
     }
 
@@ -324,6 +369,7 @@ def for_ai(name):
 
     v = view(name)
     v.pop("dp")
+    v["pinned"] = v["id"] in S["pinned"]
     short = lambda g: [[round(n, 3) for n in row] for row in g]
     v["rows"] = len(v["new"])
     v["cols"] = len(v["new"][0]) if v["new"] else 0

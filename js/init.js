@@ -9,6 +9,7 @@ initI18n().then(async () => {
     if (typeof u.q === 'string') $('q').value = u.q;
     $('only').checked = !!u.only;
     $('onlydiff').checked = !!(u.onlyDiff && S.ref);
+    $('onlypinned').checked = !!u.onlyPinned;
     activeTab = u.activeTab || 'edit';
     list();
     if (u.tableId && S.tables.some(t => t.id === u.tableId)) await open_(u.tableId);

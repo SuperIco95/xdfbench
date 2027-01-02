@@ -50,11 +50,14 @@ body {
   grid-template: auto 1fr / var(--nav) minmax(0, 1fr) var(--chat);
   height: 100vh;
   overflow: hidden;
+  transition: grid-template-columns .28s cubic-bezier(.2, .8, .2, 1);
 }
+body.resizing { transition: none; }
 body.no-chat { grid-template-columns: var(--nav) minmax(0, 1fr) 28px; }
-body.no-chat aside { display: none; }
 #chat_edge {
-  display: none;
+  grid-column: 3;
+  grid-row: 2;
+  display: flex;
   width: 100%;
   height: 100%;
   align-items: center;
@@ -71,9 +74,17 @@ body.no-chat aside { display: none; }
   font-size: 14px;
   line-height: 1;
   overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .2s ease .08s, visibility .2s ease .08s, background .15s, color .15s, border-color .15s;
 }
 #chat_edge:hover { background: var(--surface-3); color: var(--accent); border-left-color: var(--accent); }
-body.no-chat #chat_edge { display: flex; }
+body.no-chat #chat_edge {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 
 /* Scrollbars */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -90,8 +101,9 @@ button, input, select, textarea {
   border-radius: 6px;
   padding: 5px 10px;
   outline: none;
-  transition: border-color .15s, background .15s, opacity .15s;
+  transition: border-color .15s, background .15s, color .15s, opacity .15s, transform .1s ease;
 }
+button:active:not(:disabled) { transform: scale(0.97); }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 button {
   cursor: pointer;
@@ -108,6 +120,92 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
 button.danger { color: var(--danger); border-color: rgba(239,68,68,.4); background: var(--danger-soft); }
 button.danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+
+/* Animated customizable <select> dropdowns */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    padding-right: 8px;
+  }
+  select:hover {
+    border-color: var(--accent);
+  }
+  select::picker-icon {
+    content: "▾";
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1;
+    transition: transform .22s ease, color .15s ease;
+  }
+  select:open {
+    border-color: var(--accent);
+  }
+  select:open::picker-icon {
+    transform: rotate(180deg);
+    color: var(--text);
+  }
+  select::picker(select) {
+    margin-top: 4px;
+    padding: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+    color: var(--text);
+    opacity: 0;
+    transform: translateY(-6px) scale(.98);
+    transform-origin: top center;
+    transition: opacity .18s ease,
+                transform .22s cubic-bezier(.2, .8, .2, 1),
+                display .22s allow-discrete,
+                overlay .22s allow-discrete;
+  }
+  select:open::picker(select) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-6px) scale(.98);
+    }
+  }
+  select option {
+    padding: 6px 9px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--text);
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+  }
+  select option:hover {
+    background: var(--surface-3);
+  }
+  select option:checked {
+    background: var(--accent-soft);
+    color: var(--text);
+    font-weight: 500;
+  }
+  select option::checkmark {
+    color: var(--accent);
+    margin-right: 4px;
+  }
+}
 button.ghost { background: transparent; border-color: transparent; }
 button.ghost:hover:not(:disabled) { background: var(--surface-3); }
 button.active-btn { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

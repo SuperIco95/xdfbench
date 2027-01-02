@@ -35,8 +35,95 @@ $('cmpclose').onclick = () => $('cmpdlg').close();
 $('xf2_clear').onclick = () => { $('xf2').value = ''; $('xf2').onchange(); };
 $('bf2_clear').onclick = () => { $('bf2').value = ''; $('bf2').onchange(); };
 
+const applyWarnBar = () => {
+  const w = $('warn');
+  if (w) w.hidden = !showWarnBar;
+};
+applyWarnBar();
+$('warn_close').onclick = () => {
+  showWarnBar = false;
+  try { localStorage.setItem('warnbar', '0'); } catch { }
+  applyWarnBar();
+};
+
+const closeNavMore = () => {
+  const menu = $('nav_more_menu');
+  const btn = $('nav_more_btn');
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+};
+if ($('nav_more_btn')) {
+  $('nav_more_btn').onclick = e => {
+    e.stopPropagation();
+    const menu = $('nav_more_menu');
+    const btn = $('nav_more_btn');
+    if (!menu || !btn) return;
+    const open = menu.hidden;
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  document.addEventListener('click', e => {
+    const wrap = $('nav_more_wrap');
+    if (wrap && !wrap.contains(e.target)) closeNavMore();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeNavMore();
+  });
+}
+
+const applyNavBar = () => {
+  const hasMain = !!S.name;
+  const hasRef = !!S.ref;
+  $('cmp_btn').hidden = hasRef || !navOn('compare');
+  $('hm_btn').hidden = !navOn('heatmap');
+  const showUndoRedo = hasMain && navOn('undo_redo');
+  $('undo').hidden = !showUndoRedo;
+  $('redo').hidden = !showUndoRedo;
+  $('edit_sep').hidden = !showUndoRedo;
+  $('changes_btn').hidden = !hasMain || !navOn('changes');
+  $('rep_btn').hidden = !navOn('report');
+  $('log_btn').hidden = !navOn('log');
+  $('exp_sep').hidden = !hasMain || !(navOn('changes') || navOn('report') || navOn('log'));
+  $('donate_btn').hidden = !navOn('donate');
+  $('chat_btn').hidden = !navOn('chat');
+  $('theme_btn').hidden = !navOn('theme');
+
+  const moreWrap = $('nav_more_wrap');
+  const moreMenu = $('nav_more_menu');
+  if (moreWrap && moreMenu) {
+    const items = [];
+    const add = (label, targetId) => {
+      const b = el('button', label);
+      b.type = 'button';
+      b.onclick = () => {
+        closeNavMore();
+        const t = $(targetId);
+        if (t && !t.disabled) t.click();
+      };
+      items.push(b);
+    };
+    if (!navOn('compare') && !hasRef) add(tr('nav_item_compare'), 'cmp_btn');
+    if (!navOn('heatmap')) add((heatmap ? '✓ ' : '') + tr('nav_item_heatmap'), 'hm_btn');
+    if (!navOn('undo_redo') && hasMain) {
+      add(tr('undo_btn'), 'undo');
+      add(tr('redo_btn'), 'redo');
+    }
+    if (!navOn('changes') && hasMain) add($('changes_btn').textContent || tr('nav_item_changes'), 'changes_btn');
+    if (!navOn('report')) add(tr('nav_item_report'), 'rep_btn');
+    if (!navOn('log')) add(tr('nav_item_log'), 'log_btn');
+    if (!navOn('donate')) add(tr('nav_item_donate'), 'donate_btn');
+    if (!navOn('chat')) add(tr('nav_item_chat'), 'chat_btn');
+    if (!navOn('theme')) add(tr('nav_item_theme'), 'theme_btn');
+    moreMenu.replaceChildren(...items);
+    moreWrap.hidden = !items.length;
+    if (!items.length) moreMenu.hidden = true;
+  }
+};
+applyNavBar();
+
 async function refresh(s) {
   S = s || await api('state');
+  applyWarnBar();
   $('warn_txt').textContent = tr('warn_body') + (S.xdf_checksum ? tr('warn_xdf_cs') : '');
   $('filemeta').textContent = S.name ? `${S.name} · ${S.size.toLocaleString()} B · SHA-256 ${S.sha256}` : tr('no_file_loaded');
   const hasMain = !!S.name;
@@ -45,19 +132,14 @@ async function refresh(s) {
   $('load').hidden = hasMain;
   $('main_pill').hidden = !hasMain;
   if (hasMain) $('mainname').textContent = S.name;
-  $('undo').hidden = !hasMain;
-  $('redo').hidden = !hasMain;
-  $('edit_sep').hidden = !hasMain;
-  $('exp_sep').hidden = !hasMain;
-  $('changes_btn').hidden = !hasMain;
   $('exp_wrap').hidden = !hasMain;
   $('exp').disabled = !hasMain;
   if (!hasMain && $('exp_menu')) $('exp_menu').hidden = true;
   if (!hasMain && $('main_menu')) $('main_menu').hidden = true;
   updateChangesBtn();
   const hasRef = !!S.ref;
-  $('cmp_btn').hidden = hasRef;
   $('cmp_pill').hidden = !hasRef;
+  applyNavBar();
   $('onlydiff_lbl').hidden = !(S.name && hasRef);
   if (!(S.name && hasRef)) $('onlydiff').checked = false;
   if (hasRef) {
@@ -94,12 +176,16 @@ try { const nw = +localStorage.getItem('navw'); if (nw) navWidth(nw); } catch { 
 $('nav_grip').onpointerdown = e => {
   e.preventDefault();
   const g = $('nav_grip');
+  document.body.classList.add('resizing');
   g.setPointerCapture(e.pointerId);
   g.onpointermove = m => {
     const w = navWidth(m.clientX);
     try { localStorage.setItem('navw', w); } catch { }
   };
-  g.onlostpointercapture = () => g.onpointermove = null;
+  g.onlostpointercapture = () => {
+    g.onpointermove = null;
+    document.body.classList.remove('resizing');
+  };
 };
 
 const width = w => {
@@ -111,12 +197,16 @@ try { const w = +localStorage.getItem('chatw'); if (w) width(w); } catch { }
 $('grip').onpointerdown = e => {
   e.preventDefault();
   const g = $('grip');
+  document.body.classList.add('resizing');
   g.setPointerCapture(e.pointerId);
   g.onpointermove = m => {
     const w = width(innerWidth - m.clientX);
     try { localStorage.setItem('chatw', w); } catch { }
   };
-  g.onlostpointercapture = () => g.onpointermove = null;
+  g.onlostpointercapture = () => {
+    g.onpointermove = null;
+    document.body.classList.remove('resizing');
+  };
 };
 
 const msgHeight = h => {
@@ -208,7 +298,7 @@ $('swap_bin_file').onchange = async e => {
 };
 $('undo').onclick = async () => { await refresh(await api('history/undo', {})); toast('Undo'); };
 $('redo').onclick = async () => { await refresh(await api('history/redo', {})); toast('Redo'); };
-$('q').oninput = $('only').onchange = $('onlydiff').onchange = () => { list(); saveView(); };
+$('q').oninput = $('only').onchange = $('onlydiff').onchange = $('onlypinned').onchange = () => { list(); saveView(); };
 $('q_clear').onclick = () => { $('q').value = ''; list(); $('q').focus(); };
 $('cmp').onclick = async () => {
   const x = $('xf2').files[0], b = $('bf2').files[0];

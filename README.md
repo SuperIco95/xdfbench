@@ -8,6 +8,8 @@ Built with **FastAPI** and a modular **vanilla HTML/CSS/JS** frontend — no bui
 
 **This software is open source, ad-free and FREE for anyone!**
 
+If someone uses it in a YouTube video, please let me know, or share the video in the Discussion page here :) I would like to see what you're up to and how did the software perform.
+
 [![Buy Me a Coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=&slug=xdfbench&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://www.buymeacoffee.com/xdfbench)
 
 ---
@@ -15,7 +17,7 @@ Built with **FastAPI** and a modular **vanilla HTML/CSS/JS** frontend — no bui
 ## Requirements
 
 - Python 3.11+
-- Dependencies (installed automatically on first run): `fastapi`, `uvicorn`, `pypdf`
+- Dependencies (installed automatically on first run): `fastapi`, `uvicorn`, `pypdf`, `openpyxl`
 
 ---
 
@@ -60,10 +62,11 @@ python -m venv .venv
   - Parses `CATEGORY` and `CATEGORYMEM` metadata and parameter types (`Tables`, `Scalars`, `Flags`).
 - **Table & Scalar Editor**
   - Group parameters by **Parameter Category** (folders, collapsed by default), **Parameter Type**, or flat list, with distinct icons for Tables, Scalars, and Flags, plus a mini **copy table name** button next to each item and in the editor header.
-  - Search and filter (`Changed only`, `Different from file 2 only`).
+  - Search and filter (`Pinned only`, `Changed only`, `Different from file 2 only`), plus **star pinning** on tables (preserved across `.xdf`/`.bin` swaps and manageable by the AI assistant).
   - Cell selection via click, **click-and-drag**, `Shift+click`, and `Shift+Arrow` keys.
   - Inline editing via double-click, `Enter`, or `F2` (formatted to the table's decimal places).
-  - Bulk operations (`+`, `-`, `*`, `=`, `+%`, `-%`), **Smooth** (neighbor blending), and **Restore original** on selected cells.
+  - Bulk operations (`+`, `-`, `*`, `=`, `+%`, `-%`), **Smooth** (neighbor blending), **Interpolate** (linear 1D / bilinear 2D between endpoints/corners), and **Restore original** on selected cells.
+  - **Axis arrows** showing X/Y names and units around maps (with automatic swapped-unit detection and toggle in **Settings**), plus optional **table metadata pills** (size, unit, math, read-only status).
   - Interactive **range slider** + numeric input with `Apply` for editable 1×1 Scalars.
   - Global **Heatmap** toggle (blue → red, theme-aware saturation, preserves amber border on modified cells).
   - **2D / 3D Graph** toggle (closed by default; shown alongside the table with live updates): 2D line chart comparing original vs current for 1D tables and interactive 3D surface plot (full overhead top-down view, X/Y/Z dashed grids and labels, theme-aware heatmap colors matching the 2D table, drag to rotate, scroll to zoom).
@@ -72,6 +75,9 @@ python -m venv .venv
   - **Copy block / Paste** selected cells as TSV (`Ctrl+C` / `Ctrl+V`, layout-independent via `e.code` and `copy`/`paste` events) and **Copy for TunerPro** (full table TSV).
   - **Changes** summary dialog (lists all modified tables & cell counts, quick **Open**, **Restore** table to original, always-available manual **Export report** (`.txt` by default, or `.md` / `.csv` from **Settings**), optional auto-export alongside **Export .bin**, and **Export .bin**).
   - **View report** dialog in the top bar (opens any generated `.txt`, `.md`, or `.csv` Changes report - even without loading a `.bin`/`.xdf` - and displays a clean, collapsible per-table summary with min/max/avg delta stats, color-coded cell changes, and **Copy summary**).
+  - **CSV Log Viewer & Map Trace**: open `.csv` datalogs directly in the browser to plot up to 3 channels with stats and overlay visited cell trace badges onto the active table.
+  - **Export menu (`.bin` / `.xlsx`)**: export the modified `.bin` (with checksum confirmation) or generate a multi-sheet **Excel (`.xlsx`)** workbook with an `Index` sheet and one worksheet per table (including metadata, axes, ranges, and highlighted modified cells).
+  - **Export / Import JSON**: export all loaded tables and values as AI-friendly JSON (`xdf-bench-json`), and selectively diff-import full exports or compact patch JSON files through a preview dialog with SHA-256 / old-value mismatch warnings and per-table checkboxes.
   - **Undo / Redo** (up to 50 steps, `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z`).
   - Selection inspector showing coordinates, X/Y axis values, original value/% change, or min/max/avg for multi-cell blocks.
 - **File Comparison (File 2)**
@@ -85,21 +91,23 @@ python -m venv .venv
   - Auto-loads as soon as both `.xdf` and `.bin` are picked (with manual **Load** / **Compare** buttons kept as fallback).
 - **UI & Customization**
   - **Dark** and **Light** themes (defaults to **Dark**).
-  - Resizable left sidebar, right AI panel, and AI message input box.
-  - Multi-language support via JSON files in `lang/` (defaults to **English** includes `en.json` and `bg.json`).
+  - **Categorized Settings dialog** (`General`, `AI`, `Prompt`, `Reports`, `System`) with theme selector, dismissible **Warning bar** toggle, **Axis arrows** and **Table metadata** toggles, and collapsible visibility checklists for **top navigation buttons** (hidden items move cleanly into an overflow `▾` menu) and **editor toolbar tools**.
+  - Resizable left sidebar, collapsible/resizable right AI panel (with an edge button to reopen), and resizable AI message input box.
+  - Multi-language support via JSON files in `lang/` (defaults to **English**; includes `en.json` and `bg.json`).
 - **AI Calibration Assistant**
-  - Works with **OpenAI-compatible** endpoints (LM Studio, Ollama, llama.cpp, OpenAI, OpenRouter, or custom URL) and **native Anthropic** (`/v1/messages`).
-  - Tool calling lets the model search tables, read tables (including `rows`/`cols`, allowed `[min, max, step]` bounds, and compact embedded `doc` metadata when matching JSON docs are enabled), list modified tables, list diffs against File 2, search/read indexed ECU documentation (`search_docs` with optional `doc`/`kind` filters, `get_doc_page`), and propose edits (`propose_changes`).
-  - **ECU documentation (PDF & JSON via SQLite FTS5)**: Upload technical reference PDFs and structured JSON knowledge files from **Settings ▾ → Documentation → Add Documentation** (**Upload PDF** / **Upload JSON**) inside the AI panel. Source files live in `docs/` (gitignored) and are indexed into `sessions/docs.db`:
+  - Works with **OpenAI-compatible** endpoints (LM Studio, Ollama, llama.cpp, OpenAI, OpenRouter, or custom URL) and **native Anthropic** (`/v1/messages`, with prompt caching and dynamic output token limits).
+  - Tool calling lets the model search tables (by title, description, or XDF category with multi-word fallback), read tables (including `rows`/`cols`, allowed `[min, max, step]` bounds, and compact embedded `doc` metadata when matching JSON docs are enabled), list modified tables, list diffs against File 2, **pin/unpin tables** (`set_pins` with live sidebar sync), search/read indexed ECU documentation (`search_docs` with optional `doc`/`kind` filters, `get_doc_page`), and propose edits (`propose_changes`).
+  - **ECU documentation (PDF & JSON via SQLite FTS5)**: Upload technical reference PDFs and structured JSON knowledge files from the **Docs** drawer tab inside the AI panel. Source files live in `docs/` (gitignored) and are indexed into `sessions/docs.db`:
     - **PDF indexing** automatically normalizes broken diacritics/umlauts, strips repeated header/footer boilerplate on multi-page manuals, and indexes PDF bookmark/outline titles as `[Section: ...]` markers.
     - **JSON indexing** keeps whole JSON objects intact (never splitting records mid-field), supports Unicode FTS5 search, balances results across PDF and JSON docs so huge PDFs never drown out compact JSON references, enriches `get_table()` directly with semantic table descriptions/warnings, and injects compact global overview keys (such as `search_index`, `architecture_summary`, `structural_findings`, `overlaps`, or `glossary`) into the AI system context.
     - Each item appears in one unified list with type badges (**PDF** / **JSON**), an enable/disable checkbox for AI context, rename (`✎`), and remove (`✕`).
-  - The AI catalog automatically includes each table's allowed `min..max` range (or `RO:<reason>` for read-only tables), and the backend strictly rejects out-of-range values or invalid 0-based `row`/`col` indices with explicit error bounds so the model can self-correct.
+  - The AI catalog automatically includes each table's allowed `min..max` range (or `RO:<reason>` for read-only tables) and XDF categories, and the backend strictly rejects out-of-range values or invalid 0-based `row`/`col` indices with explicit error bounds so the model can self-correct.
   - AI **cannot** modify bytes directly - proposed edits appear for manual approval (**Apply all**, **Apply selected**, or **Reject**).
-  - Supports streaming responses, collapsible rendered Markdown **Thinking** block with animated spinner, **Stop** button (`Esc`), **Car Profiles** (`localStorage`), and attaching `.csv` logs (truncated to 20 KB) - all tucked into a collapsible **Settings ▾** dropdown above the chat.
-  - **Context mode (`Full` / `Lite`)**: Switch in **Settings** between sending the full table catalog (**Full**) or omitting it to save prompt tokens (**Lite** — lets the AI discover tables via `search_tables` with short queries, useful for small local models or large definitions).
-  - **Persistent chat history**: Conversations (including context, Thinking blocks, and auto-generated titles) are saved to `sessions/chats.json` across browser refreshes and server restarts, with dropdown switching, new chat (`+`), and delete (`✕`).
-  - Editable **System Prompt** stored in `system_prompt.txt` and editable live inside **Settings**.
+  - Supports streaming responses, collapsible rendered Markdown **Thinking** block with animated spinner and elapsed timer, **Stop** button (`Esc`), tabbed **Chat/Car** & **Docs** drawers with collapsible **All Chats** and **Car Profiles** lists (`localStorage`, inline delete), and attaching `.csv` logs (truncated to 20 KB).
+  - **Context mode (`Full` / `Lite`)**: Switch in **Settings → Prompt** between sending the full table catalog (**Full**) or omitting it to save prompt tokens (**Lite** — lets the AI discover tables via `search_tables` with short queries, useful for small local models or large definitions).
+  - **Loop & truncation protection**: Deduplicates repeated tool calls, stops after repeated duplicate loops, and warns cleanly when a model hits its output/context limit mid-tool-call.
+  - **Persistent chat history**: Conversations (including context, Thinking blocks with durations, and auto-generated titles) are saved to `sessions/chats.json` across browser refreshes and server restarts.
+  - Editable **System Prompt** stored in `system_prompt.txt` and editable live inside **Settings → Prompt**.
 
 ---
 
@@ -161,6 +169,10 @@ Edit `system_prompt.txt` directly or inside **Settings → System prompt (system
 ## Roadmap
 
 - Support for **MegaSquirt** is planned in the future.
+- A2L compatibility
+- WinOLS CSV Map Export compatibility
+- ME7.x Checksum correction during export
+- Requested features from you?
 
 ---
 
@@ -170,13 +182,14 @@ Edit `system_prompt.txt` directly or inside **Settings → System prompt (system
 server.py           # Interactive launcher (banner, r/o/q commands, auto-restart)
 app.py              # FastAPI entry point wiring API routes, static assets & AI chat stream
 xdf.py              # XDF XML parser, category/type mapping, safe MATH evaluator & codec
-backend/            # Backend modules (paths, state, chats, docs FTS5/enrichment, ai clients)
+backend/            # Backend modules (paths, state, chats, docs FTS5/enrichment, ai, excel_export, json_io)
 index.html          # Frontend HTML shell & dialogs
-css/                # Modular stylesheets (base, layout, editor, chat, graph, dialogs)
-js/                 # Modular vanilla JS (core, i18n, sidebar, editor, compare, graph, ...)
+css/                # Modular stylesheets (base, layout, editor, chat, graph, dialogs, settings, logs)
+js/                 # Modular vanilla JS (core, i18n, sidebar, editor, compare, graph, export, json_io, ...)
 lang/               # Auto-discovered UI translation JSON files (en.json, bg.json)
+CHANGELOG.md        # Project changelog
 system_prompt.txt   # Editable base system prompt for the AI assistant
-requirements.txt    # Python dependencies (fastapi, uvicorn, pypdf)
+requirements.txt    # Python dependencies (fastapi, uvicorn, pypdf, openpyxl)
 run.bat / run.sh    # Launch scripts for Windows and Linux/macOS
 docs/               # Uploaded ECU PDF & JSON documentation (gitignored)
 sessions/           # Runtime working copies, chats.json, docs.db (gitignored)

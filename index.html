@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/css/chat.css">
   <link rel="stylesheet" href="/css/graph.css">
   <link rel="stylesheet" href="/css/dialogs.css">
+  <link rel="stylesheet" href="/css/settings.css">
   <link rel="stylesheet" href="/css/logs.css">
 </head>
 
@@ -20,6 +21,14 @@
     <div class="hdr-row">
       <div class="brand"><span class="brand-dot"></span>XDF Bench</div>
       <span class="sep"></span>
+      <div class="exp-wrap nav-more-wrap" id="nav_more_wrap" hidden>
+        <button id="nav_more_btn" type="button" class="nav-more-btn" aria-expanded="false" aria-controls="nav_more_menu" data-i18n-title="nav_more_title">
+          <svg class="nav-more-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <div class="exp-menu nav-more-menu" id="nav_more_menu" hidden></div>
+      </div>
 
       <label class="file-pick" id="xf_lbl"><input type="file" id="xf" accept=".xdf"><span
           data-i18n="pick_xdf"></span></label>
@@ -78,7 +87,10 @@
 
     <div id="warn">
       <span><b data-i18n="warn_prefix"></b> <span id="warn_txt"></span></span>
-      <span class="file-meta" id="filemeta"></span>
+      <span class="warn-right">
+        <span class="file-meta" id="filemeta"></span>
+        <button type="button" id="warn_close" class="ghost warn-close" data-i18n-title="warn_close_title">✕</button>
+      </span>
     </div>
   </header>
 
@@ -95,7 +107,8 @@
         <option value="flat" data-i18n="groupby_flat"></option>
       </select>
       <div class="nav-filters">
-        <label><input type="checkbox" id="only"> <span data-i18n="filter_changed"></span></label>
+        <label id="onlypinned_lbl" hidden><input type="checkbox" id="onlypinned"> <span data-i18n="filter_pinned"></span></label>
+        <label id="only_lbl" hidden><input type="checkbox" id="only"> <span data-i18n="filter_changed"></span></label>
         <label id="onlydiff_lbl" hidden><input type="checkbox" id="onlydiff"> <span
             data-i18n="filter_diff"></span></label>
       </div>
@@ -114,40 +127,66 @@
   <aside>
     <div id="grip" data-i18n-title="nav_grip_title"></div>
     <div id="top">
-      <details id="top_dd">
-        <summary data-i18n-title="ai_menu_title">
-          <span data-i18n="ai_menu_btn"></span>
-          <span class="top-chev" aria-hidden="true">▾</span>
-        </summary>
-        <div class="top-body">
-          <div class="top-row">
-            <div class="ai-pill" id="who"></div>
-          </div>
-          <div class="top-row">
-            <select id="chatsel" data-i18n-title="chat_select_title"></select>
-            <button id="chat_new" type="button" data-i18n-title="chat_new_title">+</button>
-            <button id="chat_del" type="button" class="danger" data-i18n-title="chat_del_title" hidden>✕</button>
-          </div>
-          <div class="top-row">
-            <select id="carsel"></select>
-            <button id="carbtn" data-i18n="car_profile_btn"></button>
-          </div>
-          <details id="docs_dd">
-            <summary data-i18n-title="docs_menu_title">
-              <span id="docs_sum_lbl"></span>
-              <span class="top-chev" aria-hidden="true">▾</span>
-            </summary>
-            <div class="docs-body">
-              <div class="top-row">
-                <label class="file-pick" id="doc_lbl" style="max-width:none;flex:1;justify-content:center"><input
-                    type="file" id="doc_file" accept=".pdf,.json,application/pdf,application/json"><span
-                    id="doc_add_lbl" data-i18n="docs_add_btn"></span></label>
-              </div>
-              <div class="doc-list" id="doc_list"></div>
-            </div>
-          </details>
+      <div class="chat-hdr">
+        <div class="chat-tabs" role="tablist">
+          <button id="chat_menu_btn" type="button" class="chat-tab-btn" aria-expanded="false" aria-controls="chat_menu_panel" data-i18n-title="ai_menu_title">
+            <span data-i18n="ai_menu_btn"></span>
+            <svg class="top-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <button id="docs_menu_btn" type="button" class="chat-tab-btn" aria-expanded="false" aria-controls="docs_menu_panel" data-i18n-title="docs_menu_title">
+            <span id="docs_sum_lbl"></span>
+            <svg class="top-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
         </div>
-      </details>
+      </div>
+      <div id="chat_menu_panel" class="chat-drawer-wrap">
+        <div class="chat-drawer-inner">
+          <div class="chat-drawer">
+            <div class="chat-sec-head">
+              <button id="chat_all_toggle" type="button" class="chat-acc-toggle" aria-expanded="false" aria-controls="chat_all_panel">
+                <span class="chat-acc-title" data-i18n="chat_all_lbl"></span>
+                <span class="chat-acc-meta">
+                  <span class="chat-acc-count" id="chat_all_count">0</span>
+                  <svg class="top-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+              </button>
+              <button id="chat_new" type="button" class="chat-new-btn" data-i18n-title="chat_new_title">+ <span data-i18n="chat_new_btn"></span></button>
+            </div>
+            <div class="chat-acc-panel" id="chat_all_panel">
+              <div class="chat-acc-inner">
+                <div class="chat-list" id="chat_list"></div>
+              </div>
+            </div>
+            <div class="chat-sec-head">
+              <button id="car_all_toggle" type="button" class="chat-acc-toggle" aria-expanded="false" aria-controls="car_all_panel">
+                <span class="chat-acc-title" data-i18n="car_all_lbl"></span>
+                <span class="chat-acc-meta">
+                  <span class="chat-acc-count" id="car_all_count">0</span>
+                  <svg class="top-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </span>
+              </button>
+              <button id="carbtn" type="button" class="chat-new-btn">+ <span data-i18n="car_profile_btn"></span></button>
+            </div>
+            <div class="chat-acc-panel" id="car_all_panel">
+              <div class="chat-acc-inner">
+                <div class="chat-list" id="car_list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="docs_menu_panel" class="chat-drawer-wrap">
+        <div class="chat-drawer-inner">
+          <div class="chat-drawer">
+            <div class="top-row">
+              <label class="file-pick" id="doc_lbl"><input
+                  type="file" id="doc_file" accept=".pdf,.json,application/pdf,application/json"><span
+                  id="doc_add_lbl" data-i18n="docs_add_btn"></span></label>
+            </div>
+            <div class="doc-list" id="doc_list"></div>
+          </div>
+        </div>
+      </div>
     </div>
     <div id="scroll">
       <div id="log"></div>
@@ -155,16 +194,15 @@
     </div>
     <div id="bar">
       <div id="bar_grip" data-i18n-title="bar_grip_title"></div>
-      <textarea id="msg" rows="3" data-i18n-placeholder="msg_placeholder"></textarea>
-      <div id="ctx_bar" class="ctx-bar" data-i18n-title="ctx_bar_title">
-        <div class="ctx-meta"><span id="ctx_txt"></span><span id="ctx_left"></span></div>
-        <div class="ctx-track">
-          <div id="ctx_fill" class="ctx-fill"></div>
+      <div class="composer">
+        <textarea id="msg" rows="2" data-i18n-placeholder="msg_placeholder"></textarea>
+        <div class="bar-foot">
+          <div class="bar-foot-meta">
+            <span class="msg-hint" data-i18n="msg_hint"></span>
+            <span class="chat-model-lbl" id="who"></span>
+          </div>
+          <button id="send" class="primary" data-i18n="send_btn"></button>
         </div>
-      </div>
-      <div class="bar-foot">
-        <span data-i18n="msg_hint"></span>
-        <button id="send" class="primary" data-i18n="send_btn"></button>
       </div>
     </div>
   </aside>
@@ -188,62 +226,218 @@
     </div>
   </dialog>
 
-  <dialog id="dlg">
-    <h3 data-i18n="settings_dlg_title"></h3>
-    <label><span data-i18n="lang_lbl"></span>
-      <select id="lang_sel"></select>
-    </label>
-    <label><span data-i18n="ai_prov_lbl"></span>
-      <select id="prov">
-        <option value="lm" data-i18n="prov_lm"></option>
-        <option value="openai" data-i18n="prov_openai"></option>
-        <option value="anthropic" data-i18n="prov_anthropic"></option>
-        <option value="openrouter" data-i18n="prov_openrouter"></option>
-        <option value="custom" data-i18n="prov_custom"></option>
-      </select>
-    </label>
-    <label><span data-i18n="ai_url_lbl"></span><input id="url"></label>
-    <div id="keyrow">
-      <label><span data-i18n="ai_key_lbl"></span><input id="key" type="password"></label>
-      <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="keep"
-          style="width:auto;margin:0"> <span data-i18n="ai_keep_key"></span></label>
+  <dialog id="dlg" class="settings-dlg">
+    <div class="set-head">
+      <h3 data-i18n="settings_dlg_title"></h3>
+      <button type="button" id="closeset_x" class="ghost set-close-x" data-i18n-title="close_btn">✕</button>
     </div>
-    <label><span data-i18n="ai_model_lbl"></span>
-      <select id="model_sel" hidden style="margin-bottom:5px"></select>
-      <input id="model" autocomplete="off">
-    </label>
-    <label><span data-i18n="ai_temp_lbl"></span><input id="temp" type="number" step="0.1" min="0" max="2"></label>
-    <label><span data-i18n="ai_ctx_mode_lbl"></span>
-      <select id="ctx_mode">
-        <option value="full" data-i18n="ai_ctx_full"></option>
-        <option value="lite" data-i18n="ai_ctx_lite"></option>
-      </select>
-      <div id="ctx_mode_hint" style="font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.35"></div>
-    </label>
-    <label>
-      <div style="display:flex;justify-content:space-between;align-items:center"><span
-          data-i18n="ai_prompt_lbl"></span><button type="button" id="prompt_reset" class="ghost"
-          style="padding:2px 6px;font-size:11.5px" data-i18n="ai_prompt_reset"></button></div><textarea id="sys_prompt"
-        rows="5" style="resize:vertical"></textarea>
-    </label>
-    <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="report_enabled"
-        style="width:auto;margin:0"> <span data-i18n="report_enable_lbl"></span></label>
-    <label><span data-i18n="report_ext_lbl"></span>
-      <select id="report_ext">
-        <option value="txt" data-i18n="report_fmt_txt"></option>
-        <option value="md" data-i18n="report_fmt_md"></option>
-        <option value="csv" data-i18n="report_fmt_csv"></option>
-      </select>
-    </label>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
-      <button id="test" data-i18n="test_conn_btn"></button>
-      <span id="status" style="font-size:12.5px;color:var(--muted)"></span>
+
+    <div class="set-layout">
+      <div class="set-nav" role="tablist">
+        <button type="button" class="set-nav-btn active" role="tab" data-set-tab="general">
+          <span class="set-nav-ico" aria-hidden="true">⚙</span>
+          <span data-i18n="settings_cat_general"></span>
+        </button>
+        <button type="button" class="set-nav-btn" role="tab" data-set-tab="ai">
+          <span class="set-nav-ico" aria-hidden="true">🔌</span>
+          <span data-i18n="settings_cat_ai"></span>
+        </button>
+        <button type="button" class="set-nav-btn" role="tab" data-set-tab="prompt">
+          <span class="set-nav-ico" aria-hidden="true">🧠</span>
+          <span data-i18n="settings_cat_prompt"></span>
+        </button>
+        <button type="button" class="set-nav-btn" role="tab" data-set-tab="reports">
+          <span class="set-nav-ico" aria-hidden="true">📄</span>
+          <span data-i18n="settings_cat_reports"></span>
+        </button>
+        <button type="button" class="set-nav-btn" role="tab" data-set-tab="system">
+          <span class="set-nav-ico" aria-hidden="true">🛠</span>
+          <span data-i18n="settings_cat_system"></span>
+        </button>
+      </div>
+
+      <div class="set-body">
+        <div class="set-panel" data-set-panel="general">
+          <section class="set-section">
+            <h4 class="set-section-title" data-i18n="settings_sec_interface"></h4>
+            <div class="set-grid-2">
+              <label><span data-i18n="lang_lbl"></span>
+                <select id="lang_sel"></select>
+              </label>
+              <label><span data-i18n="settings_theme_lbl"></span>
+                <select id="theme_sel">
+                  <option value="dark" data-i18n="settings_theme_dark"></option>
+                  <option value="light" data-i18n="settings_theme_light"></option>
+                </select>
+              </label>
+            </div>
+            <label class="set-toggle">
+              <input type="checkbox" id="warn_bar">
+              <div class="set-toggle-text">
+                <span data-i18n="warn_bar_lbl"></span>
+                <p class="set-desc" data-i18n="settings_warn_bar_desc"></p>
+              </div>
+            </label>
+            <div class="set-tools-block" id="nav_items_block">
+              <button type="button" class="set-tools-toggle" id="nav_items_toggle" aria-expanded="false" aria-controls="nav_items_panel">
+                <div class="set-tools-head">
+                  <span class="set-tools-title" data-i18n="settings_nav_items_lbl"></span>
+                  <p class="set-desc" data-i18n="settings_nav_items_desc"></p>
+                </div>
+                <span class="set-tools-meta">
+                  <span class="set-tools-count" id="nav_items_count"></span>
+                  <span class="set-tools-chev" aria-hidden="true">▾</span>
+                </span>
+              </button>
+              <div class="set-tools-collapse" id="nav_items_panel">
+                <div class="set-tools-collapse-inner">
+                  <div class="set-tools-grid" id="nav_items_grid"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="set-section">
+            <h4 class="set-section-title" data-i18n="settings_sec_editor"></h4>
+            <label class="set-toggle">
+              <input type="checkbox" id="axis_arrows">
+              <div class="set-toggle-text">
+                <span data-i18n="axis_arrows_lbl"></span>
+                <p class="set-desc" data-i18n="settings_axis_arrows_desc"></p>
+              </div>
+            </label>
+            <label class="set-toggle">
+              <input type="checkbox" id="table_meta">
+              <div class="set-toggle-text">
+                <span data-i18n="table_meta_lbl"></span>
+                <p class="set-desc" data-i18n="settings_table_meta_desc"></p>
+              </div>
+            </label>
+            <div class="set-tools-block" id="toolbar_tools_block">
+              <button type="button" class="set-tools-toggle" id="toolbar_tools_toggle" aria-expanded="false" aria-controls="toolbar_tools_panel">
+                <div class="set-tools-head">
+                  <span class="set-tools-title" data-i18n="settings_toolbar_tools_lbl"></span>
+                  <p class="set-desc" data-i18n="settings_toolbar_tools_desc"></p>
+                </div>
+                <span class="set-tools-meta">
+                  <span class="set-tools-count" id="toolbar_tools_count"></span>
+                  <span class="set-tools-chev" aria-hidden="true">▾</span>
+                </span>
+              </button>
+              <div class="set-tools-collapse" id="toolbar_tools_panel">
+                <div class="set-tools-collapse-inner">
+                  <div class="set-tools-grid" id="toolbar_tools_grid"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="set-panel" data-set-panel="ai" hidden>
+          <section class="set-section">
+            <h4 class="set-section-title" data-i18n="settings_sec_connection"></h4>
+            <div class="set-field-stack">
+              <label><span data-i18n="ai_prov_lbl"></span>
+                <select id="prov">
+                  <option value="lm" data-i18n="prov_lm"></option>
+                  <option value="openai" data-i18n="prov_openai"></option>
+                  <option value="anthropic" data-i18n="prov_anthropic"></option>
+                  <option value="openrouter" data-i18n="prov_openrouter"></option>
+                  <option value="custom" data-i18n="prov_custom"></option>
+                </select>
+              </label>
+              <label><span data-i18n="ai_url_lbl"></span><input id="url"></label>
+              <div id="keyrow" class="set-field-stack">
+                <label><span data-i18n="ai_key_lbl"></span><input id="key" type="password"></label>
+                <label class="set-toggle">
+                  <input type="checkbox" id="keep">
+                  <div class="set-toggle-text">
+                    <span data-i18n="ai_keep_key"></span>
+                    <p class="set-desc" data-i18n="settings_ai_keep_desc"></p>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="set-section">
+            <h4 class="set-section-title" data-i18n="settings_sec_model"></h4>
+            <label><span data-i18n="ai_model_lbl"></span>
+              <select id="model_sel" hidden style="margin-bottom:5px"></select>
+              <input id="model" autocomplete="off">
+            </label>
+            <div class="set-test-bar">
+              <button type="button" id="test" data-i18n="test_conn_btn"></button>
+              <span id="status" class="set-status"></span>
+            </div>
+          </section>
+        </div>
+
+        <div class="set-panel" data-set-panel="prompt" hidden>
+          <section class="set-section">
+            <h4 class="set-section-title" data-i18n="settings_sec_context"></h4>
+            <div class="set-grid-2">
+              <label><span data-i18n="ai_ctx_mode_lbl"></span>
+                <select id="ctx_mode">
+                  <option value="full" data-i18n="ai_ctx_full"></option>
+                  <option value="lite" data-i18n="ai_ctx_lite"></option>
+                </select>
+              </label>
+              <label><span data-i18n="ai_temp_lbl"></span>
+                <input id="temp" type="number" step="0.1" min="0" max="2">
+              </label>
+            </div>
+            <div id="ctx_mode_hint" class="set-hint"></div>
+          </section>
+
+          <section class="set-section">
+            <div class="set-section-head">
+              <h4 class="set-section-title" data-i18n="settings_sec_prompt"></h4>
+              <button type="button" id="prompt_reset" class="ghost" style="padding:3px 8px;font-size:11.5px"
+                data-i18n="ai_prompt_reset"></button>
+            </div>
+            <label>
+              <span data-i18n="ai_prompt_lbl"></span>
+              <textarea id="sys_prompt" class="set-prompt-area" rows="11"></textarea>
+            </label>
+          </section>
+        </div>
+
+        <div class="set-panel" data-set-panel="reports" hidden>
+          <section class="set-section">
+            <h4 class="set-section-title" data-i18n="settings_sec_reports"></h4>
+            <label class="set-toggle">
+              <input type="checkbox" id="report_enabled">
+              <div class="set-toggle-text">
+                <span data-i18n="report_enable_lbl"></span>
+                <p class="set-desc" data-i18n="settings_report_desc"></p>
+              </div>
+            </label>
+            <label><span data-i18n="report_ext_lbl"></span>
+              <select id="report_ext">
+                <option value="txt" data-i18n="report_fmt_txt"></option>
+                <option value="md" data-i18n="report_fmt_md"></option>
+                <option value="csv" data-i18n="report_fmt_csv"></option>
+              </select>
+            </label>
+          </section>
+        </div>
+
+        <div class="set-panel" data-set-panel="system" hidden>
+          <section class="set-section set-danger-card">
+            <h4 class="set-section-title" data-i18n="settings_sec_server"></h4>
+            <div class="set-danger-row">
+              <p class="set-desc" data-i18n="settings_server_desc"></p>
+              <button type="button" id="restart_srv" class="danger" data-i18n="restart_srv_btn"></button>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
-    <div class="dlg-btns">
-      <button type="button" id="restart_srv" class="danger" data-i18n="restart_srv_btn"></button>
-      <div class="spacer"></div>
-      <button id="closeset" data-i18n="close_btn"></button>
-      <button id="saveset" class="primary" data-i18n="save_btn"></button>
+
+    <div class="set-foot">
+      <button type="button" id="closeset" data-i18n="close_btn"></button>
+      <button type="button" id="saveset" class="primary" data-i18n="save_btn"></button>
     </div>
   </dialog>
 

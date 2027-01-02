@@ -39,6 +39,16 @@ TOOLS = [
     _fn("get_changed_tables", "List modified tables", {}),
     _fn("get_differences", "List tables that differ between the loaded file (file 1) and the comparison file (file 2)", {}),
     _fn(
+        "set_pins",
+        "Add or remove pins for tables in the user's sidebar list. Accepts table ids, titles, or short names. "
+        "Use when the user asks to pin/unpin maps or when curating the active set of maps for the task.",
+        {
+            "pin": {"type": "array", "items": _STR},
+            "unpin": {"type": "array", "items": _STR},
+        },
+        required=[],
+    ),
+    _fn(
         "search_docs",
         "Search indexed ECU documentation (PDF & JSON) by keyword or table/function name (e.g. LDRXN, KFMIRL). "
         "Returns matching document, type, page/chunk number, and snippet. Optional doc/kind filters narrow results.",
@@ -151,6 +161,12 @@ def fetch_model_limit(cfg):
                         break
         except Exception:
             pass
+    if limit is None and is_anthropic(cfg):
+        ml = model.lower()
+        if any(k in ml for k in ("opus-5", "sonnet-5", "claude-5", "opus-4-6", "sonnet-4-6")):
+            limit = 1_000_000
+        else:
+            limit = 200_000
     if limit is None and not is_anthropic(cfg):
         try:
             with ai_open(cfg, "/models") as r:
@@ -190,6 +206,18 @@ def stop_job(rid):
         cut_connection(conn)
 
 
+def _anthropic_max_tokens(model):
+    """Choose a safe output token limit for Claude models so large tool calls & thinking aren't truncated."""
+    m = str(model or "").lower()
+    if any(k in m for k in ("opus-5", "sonnet-5", "claude-5")):
+        return 65536
+    if any(k in m for k in ("opus-4", "sonnet-4", "claude-4", "3-7", "3.7")):
+        return 32768
+    if "claude-3-5" in m or "3.5" in m:
+        return 8192
+    return 32768
+
+
 def to_anthropic_payload(body):
     sys_parts = []
     out = []
@@ -223,9 +251,16 @@ def to_anthropic_payload(body):
         {"name": t["function"]["name"], "description": t["function"]["description"], "input_schema": t["function"]["parameters"]}
         for t in body.get("tools") or []
     ]
-    req = {"model": body["model"], "max_tokens": 4096, "messages": out, "stream": True}
+    if tools:
+        tools[-1]["cache_control"] = {"type": "ephemeral"}
+    req = {
+        "model": body["model"],
+        "max_tokens": _anthropic_max_tokens(body.get("model")),
+        "messages": out,
+        "stream": True,
+    }
     if sys_parts:
-        req["system"] = "\n\n".join(sys_parts)
+        req["system"] = [{"type": "text", "text": "\n\n".join(sys_parts), "cache_control": {"type": "ephemeral"}}]
     if tools:
         req["tools"] = tools
     if "temperature" in body:
@@ -243,7 +278,15 @@ def anthropic_stream(cfg, body, job):
     in_tok = 0
     out_tok = 0
     payload = to_anthropic_payload(body)
-    with ai_open(cfg, "/messages", payload) as r:
+    try:
+        conn_ctx = ai_open(cfg, "/messages", payload)
+    except ValueError as e:
+        if "temperature" in payload and "temperature" in str(e).lower() and "400" in str(e):
+            payload.pop("temperature", None)
+            conn_ctx = ai_open(cfg, "/messages", payload)
+        else:
+            raise
+    with conn_ctx as r:
         job["r"] = r
         if job["stop"]:
             return
