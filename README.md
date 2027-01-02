@@ -176,7 +176,7 @@ Edit `system_prompt.txt` directly or inside **Settings → System prompt (system
 
 ---
 
-## Project Structure
+
 
 ```text
 server.py           # Interactive launcher (banner, r/o/q commands, auto-restart)
@@ -194,3 +194,5 @@ run.bat / run.sh    # Launch scripts for Windows and Linux/macOS
 docs/               # Uploaded ECU PDF & JSON documentation (gitignored)
 sessions/           # Runtime working copies, chats.json, docs.db (gitignored)
 ```
+## Screenshots
+<img width="1919" height="1079" alt="Screenshot_12" src="https://github.com/user-attachments/assets/bd29875a-d601-4b2d-867d-1a2a753dfd21" />
